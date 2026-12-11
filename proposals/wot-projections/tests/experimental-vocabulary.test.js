@@ -2,8 +2,11 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = require("node:test");
+const Ajv = require("ajv");
 const jsonld = require("jsonld");
 const context = JSON.parse(readFileSync(join(__dirname, "../context.experimental-v1.jsonld"), "utf8"));
+const contextV2 = JSON.parse(readFileSync(join(__dirname, "../context.experimental-v2.jsonld"), "utf8"));
+const planSchema = JSON.parse(readFileSync(join(__dirname, "../projection-plan.schema.json"), "utf8"));
 
 const namespace =
   "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#";
@@ -50,6 +53,45 @@ test("source entries retain their authored order and literal value kinds", async
       [namespace + "selectAll"]: [{ "@value": true }]
     }
   ]);
+});
+
+test("the version 2 marker changes selector interpretation without renaming shared terms", async () => {
+  const [expanded] = await jsonld.expand(
+    {
+      "@context": [context["@context"], contextV2["@context"]],
+      "@type": "wotproj2:projection",
+      "wotproj:projects": [{ "wotproj:sourceName": "pump" }]
+    },
+    options
+  );
+  const marker =
+    "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v2.jsonld#projection";
+  assert.deepEqual(expanded["@type"], [marker]);
+  assert.deepEqual(expanded[namespace + "projects"], [
+    { "@list": [{ [namespace + "sourceName"]: [{ "@value": "pump" }] }] }
+  ]);
+});
+
+test("the compact schema accepts a version 2 TD selector and rejects ambiguous marker or reference shapes", () => {
+  const validate = new Ajv({ strict: false, validateFormats: false }).compile(planSchema);
+  const plan = {
+    "@type": ["Thing", "wotproj2:projection"],
+    id: "urn:example:view",
+    "wotproj:scenario": "urn:example:diagnostics",
+    "wotproj:projects": [{ "wotproj:sourceName": "pump", href: "./pump.td.json", type: "application/td+json" }],
+    properties: { speed: { "td:ref": "./pump.td.json#/properties/speed" } }
+  };
+  assert.equal(validate(plan), true);
+  assert.equal(validate({ ...plan, "@type": [...plan["@type"], "wotproj:projection"] }), false);
+  assert.equal(validate({ ...plan, properties: { speed: { "td:ref": { href: "./pump.td.json" } } } }), false);
+  assert.equal(
+    validate({
+      ...plan,
+      "@type": ["Thing", "wotproj:projection"],
+      properties: { speed: { "tm:ref": "./pump.td.json#/properties/speed" } }
+    }),
+    true
+  );
 });
 
 test("another prefix expands to the same vocabulary without relying on its spelling", async () => {

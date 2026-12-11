@@ -13,7 +13,7 @@ the door state from a sensor, and an event from an alarm service. The source TDs
 describe more than the dashboard needs and are maintained by different teams.
 
 The plan lists the three TDs in its [source manifest](./spec.md#4-source-manifest).
-It uses [explicit selections](./spec.md#51-explicit-selection-and-annotations)
+It uses [`td:ref` selectors in a version 2 plan](./spec.md#5-selection)
 to name the affordances `roomTemperature`, `doorOpen`, and `temperatureAlarm`
 in the view. It can add a display title to `roomTemperature` without changing
 the source schema. A complete local `viewStatus` property reports whether the
@@ -86,6 +86,14 @@ The team pins source revisions for the new data sets with source byte digests.
 The gateway checks the pins and serves the new views in preview while production
 continues to use the earlier pinned set. The team promotes the reviewed set
 after checking the preview.
+
+## Expose a composed status property
+
+A gateway exposes one read-only equipment status object. Its speed comes from a
+drive TD; its power comes from a meter TD. The
+[composed-properties proposal](../wot-composed-properties/README.md) binds each
+field to its original property and retains the source used for that field. This
+does not reuse either source's Form as the Form for the status object.
 
 ## Annex A: OPC UA use cases (informative)
 

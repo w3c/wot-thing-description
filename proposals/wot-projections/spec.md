@@ -39,7 +39,8 @@ mechanisms.
 
 The separate [TD Composition and Reuse proposal](../td-composition/README.md) introduces
 provisional `td:extends`, `td:subthing`, and `td:ref` terms for ordinary TD-to-TD use.
-Projection remains distinct from those proposed operators as well.
+Version 2 of this experiment uses `td:ref` for selectors into TD sources without changing
+ordinary TD-to-TD composition.
 
 ### 1.1 Conformance
 
@@ -58,8 +59,7 @@ and MUST NOT report partial resolution as successful.
 
 ### 1.2 Experimental vocabulary
 
-This proposal defines an experimental version 1 vocabulary for implementation
-trials. Its namespace IRI is:
+The terms shared by both experimental revisions use the version 1 namespace:
 
 `https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#`
 
@@ -89,17 +89,22 @@ Other `https://example.org/` IRIs in the examples remain illustrative scenario
 and domain identifiers. This experiment does not assign the other proposals'
 provisional `td:` terms or version-profile vocabulary.
 
-Explicit projection selectors use the existing `tm:ref` in both TD and TM envelopes. The
-projection-plan format reuses this Thing Model term as its selector; its use in a TD envelope
-does not waive the TD forms requirement, which resolution satisfies from the source or the
-projection host. The proposed `td:ref` is not a projection selector.
-`td:` denotes `https://www.w3.org/2019/wot/td#`. Source floors use `tm:minVersion` for TM sources and `td:minVersion` for TD sources,
-under the SemVer profile, independently of the selector term. Incremental source
-requirements follow the separate contract and informative deployment mapping in
-the [versioned-reference proposal][Versioned-reference proposal]; core WoT names
-remain open. Cross-kind selections remain specific to marked
-projection plans; they do not extend ordinary TD-to-TD or TM-to-TM composition to
-cross-kind targets.
+The [version 2 context](context.experimental-v2.jsonld) adds a separate marker,
+`wotproj2:projection`, with the expanded IRI
+`https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v2.jsonld#projection`.
+Authors use both contexts for version 2. Source manifests, provenance, and other shared
+members retain the version 1 IRIs and semantics. A processor MUST select the interpretation
+by the expanded marker, not by inspecting the selector spelling. A processor that
+recognizes the version 2 marker but does not support its rules MUST report it as
+unsupported. A catalog accepting plans MUST check the marker against its supported
+revisions before admitting a plan.
+
+Version 1 keeps `tm:ref` for all projection selectors. Version 2 uses `td:ref` for a TD
+source and `tm:ref` for a TM source, regardless of the plan's result kind (Section 5).
+`td:` denotes `https://www.w3.org/2019/wot/td#`. Neither marker assigns a W3C term.
+Source floors and incremental compatibility lines follow the separate contract in the
+[versioned-reference proposal][Versioned-reference proposal]. Cross-kind selection does
+not permit cross-kind ordinary composition or waive final TD/TM validation.
 
 ## 2. Terminology
 
@@ -122,10 +127,10 @@ or the projection endpoint.
 
 ## 3. Projection envelope
 
-A projection plan MUST use an ordinary TD or TM envelope and MUST include
-`wotproj:projection` in the root `@type`. It MUST also include exactly one ordinary root kind:
-`Thing` or `tm:ThingModel`. That ordinary root kind determines the result kind. A separate
-`wotproj:projectionKind` member MUST NOT be present.
+A projection plan MUST use an ordinary TD or TM envelope. Its root `@type` MUST include
+exactly one projection marker (`wotproj:projection` or `wotproj2:projection`) and exactly one
+ordinary root kind (`Thing` or `tm:ThingModel`). The ordinary root kind determines the result
+kind. A separate `wotproj:projectionKind` member MUST NOT be present.
 
 The envelope MUST include:
 
@@ -154,7 +159,7 @@ A plan MAY select from a TD, a TM, or another projection plan. Its own root kind
 admission of the result. An incomplete TM can remain a TM, but MUST NOT be served as an
 executable TD without completion and full TD validation.
 
-The example below inlines the experimental context bindings it uses:
+The version 2 example below inlines the experimental context bindings it uses:
 
 ```json
 {
@@ -178,6 +183,7 @@ The example below inlines the experimental context bindings it uses:
         "@type": "http://www.w3.org/2001/XMLSchema#string"
       },
       "wotproj": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#",
+      "wotproj2": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v2.jsonld#",
       "wotproj:projects": {
         "@id": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#projects",
         "@container": "@list"
@@ -192,7 +198,7 @@ The example below inlines the experimental context bindings it uses:
       }
     }
   ],
-  "@type": ["Thing", "wotproj:projection"],
+  "@type": ["Thing", "wotproj2:projection"],
   "id": "urn:example:building:maintenance-view",
   "title": "Pump condition view",
   "wotproj:scenario": "https://example.org/scenarios/predictive-maintenance",
@@ -208,7 +214,7 @@ The example below inlines the experimental context bindings it uses:
   ],
   "properties": {
     "pumpSpeed": {
-      "tm:ref": "./pump.td.json#/properties/pumpSpeed",
+      "td:ref": "./pump.td.json#/properties/pumpSpeed",
       "title": "Pump speed for condition monitoring",
       "@type": "https://example.org/ontology/ConditionSignal"
     },
@@ -227,7 +233,7 @@ The example below inlines the experimental context bindings it uses:
 }
 ```
 
-`pumpSpeed` is an imported selection because its `tm:ref` identifies a declared source and
+`pumpSpeed` is an imported selection because its `td:ref` identifies a declared TD source and
 points to an affordance in the matching map. Its `@type` annotation adds ordinary RDF class
 membership for the maintenance model; it does not identify the view's purpose. `viewStatus`
 is a local definition because it does not use a projection-selection reference; it must
@@ -258,7 +264,7 @@ base URI. For example, with the context in Section 3:
 }
 ```
 
-An organizing link names a group; it does not select a source, supply a `tm:ref` target,
+An organizing link names a group; it does not select a source, supply a selector target,
 or include or merge any member of the target plan. The organizing graph MUST be acyclic.
 Before using a group association, the processor MUST validate the reachable organizing
 graph from the organizing plan: each target MUST be a marked plan and no path may return
@@ -301,9 +307,9 @@ TM-to-TD conversion, or extensions to ordinary
 ### 3.3 Compact shape validation
 
 The [experimental projection-plan schema](projection-plan.schema.json) checks the JSON
-shape of one compact serialization. It uses the member names shown in Section 3 and
-literal `Thing`, `tm:ThingModel`, and `wotproj:projection` type values with the intended
-context bindings. It checks the envelope, source entries, and the shape of compact
+shape of one compact serialization. It uses the member names shown in Section 3,
+literal `Thing` or `tm:ThingModel`, and one compact version 1 or version 2 marker
+with the intended context bindings. It checks the envelope, source entries, and the shape of compact
 reference and predicate members. It checks for an affordance entry or a bulk-selection
 rule, not whether that entry or rule contributes a usable affordance.
 
@@ -329,7 +335,7 @@ is resolved against the plan's effective base URI. A processor MUST verify the r
 document's actual kind and MUST NOT infer its kind only from a URI suffix.
 
 A source `href` MUST NOT contain a fragment, and no two manifest entries may resolve to the
-same absolute URI. To identify the source of a `tm:ref` selector, a processor
+same absolute URI. To identify the source of an explicit selector, a processor
 resolves the reference against the plan's effective base URI, separates its fragment, and
 matches the remaining absolute URI to exactly one resolved source `href`. The fragment is a
 URI-encoded RFC 6901 JSON Pointer. This matching rule makes the source manifest authoritative
@@ -382,26 +388,36 @@ the selected revision. WoT-complete publication follows the
 
 ## 5. Selection
 
-An affordance-map member in `properties`, `actions`, or `events` is a projection selection
-when its `tm:ref` fragment is a JSON Pointer to a member of a source affordance
-map. The target map MUST match the plan member's category, and the target affordance MUST exist.
-The source MUST be declared in `wotproj:projects` and MUST match exactly one source as
-specified in Section 4; an undeclared source, wrong-category target, or missing target is
-an error. The member key in the plan is the selected affordance's name in the resolved view
-and need not match the source name.
+A reference directly on a member of `properties`, `actions`, or `events` is a projection
+selector when its reference term participates in selection for the plan's revision and its
+fragment is an RFC 6901 JSON Pointer into one of those affordance maps. Version 1 recognizes
+only `tm:ref` for selection. Version 2 recognizes `td:ref` and `tm:ref`. In version 2 the
+selector MUST be `td:ref` when the declared source is a TD and `tm:ref` when it is a TM.
+The verified media type and document kind of the declared source govern this check,
+including for a nested plan. The kind of the selecting plan is not a substitute.
 
-A `tm:ref` whose fragment does not point into a source affordance map is not a
-projection selector. If it is otherwise valid, it retains its ordinary TD/TM reference
-semantics. A member without a projection-selection reference is a local affordance definition.
-Only `tm:ref` forms a projection selection. A processor MUST NOT treat `td:ref` or any other
-reference member as a projection selector; such a member retains the semantics of its own
-vocabulary.
+The selector MUST identify exactly one declared manifest source (Section 4). Its pointer
+MUST contain exactly two decoded tokens: the matching affordance map and a non-empty
+source member name. The selected affordance MUST exist. A kind mismatch, wrong category,
+undeclared source, missing member, or a second reference term on the same selector
+MUST fail resolution. The processor MUST NOT retry a failed selector as an ordinary
+reference. The plan member key names the output affordance and need not equal the source name.
+
+A reference outside this selector domain retains its ordinary semantics where allowed.
+In particular, a version 1 plan MUST NOT interpret `td:ref` as a selector, and references
+within a schema or event definition are not selectors. A member without a projection
+selector is a local definition. An unmarked TD or TM does not use this selector algorithm.
+
+For example, one version 2 TD plan can select
+`"td:ref": "./pump.td.json#/properties/speed"` and
+`"tm:ref": "./drive.tm.json#/properties/load"` from their respective manifest entries.
+The second selection can appear in the resolved TD only if the result meets ordinary TD
+requirements, including applicable Forms and security.
 
 ### 5.1 Explicit selection and annotations
 
-An explicit selection names one affordance and is the only form that can annotate it. Its
-member key names the affordance in the resolved view; its `tm:ref` identifies the source
-definition. Alongside `tm:ref`, it MAY carry the following members:
+An explicit selection names one affordance and is the only form that can annotate it.
+Alongside its selector reference, it MAY carry the following members:
 
 - `title` and `titles`;
 - `description` and `descriptions`;
@@ -411,7 +427,7 @@ definition. Alongside `tm:ref`, it MAY carry the following members:
 
 An explicit selection MAY also carry a vendor-defined annotation whose key is a compact IRI
 with a prefix bound in the plan's effective context. The expanded IRI MUST NOT be in a WoT
-TD, WoT TM, or `wotproj` namespace. The plan's root MAY carry such annotations as well: a
+TD, WoT TM, or experimental projection namespace. The plan's root MAY carry such annotations as well: a
 root annotation applies to the resolved Thing or Thing Model, while a selection annotation is
 merged into the selected affordance. These annotations remain ordinary WoT extension members.
 This proposal defines neither their meaning nor how a consumer uses them, and a processor
@@ -430,7 +446,7 @@ affordance when the source's effective context does not bind that prefix. If the
 the same prefix to a different namespace, resolution MUST fail rather than change the meaning
 of either document.
 
-The selector's `tm:ref` and `wotproj:observe` are consumed during resolution, not copied
+The selector's reference and `wotproj:observe` are consumed during resolution, not copied
 as affordance annotations. Any `tm:ref`, `td:ref`, or other defined reference already present
 in the source affordance is not another selector. It is retained and relocated by source
 identity and original reference origin according to Section 7.
@@ -592,6 +608,11 @@ The exact closure of WoT-defined dependencies and handling of extension-defined 
 requires further specification. An implementation MUST NOT rewrite unknown extension values
 as though they were URI references.
 
+The [semantic resource path proposal](../wot-semantic-paths/README.md) describes how
+source-relative model references in carried schemas could preserve their original meaning.
+The [model declaration proposal](../wot-model-declarations/README.md) distinguishes a
+carried member's model correspondence from its import provenance.
+
 ### 7.2 Provenance
 
 Every imported affordance in the resolved view MUST retain provenance identifying its source
@@ -605,6 +626,11 @@ An affordance already carrying provenance retains that original provenance throu
 subsequent projection resolution. An intermediate bulk plan is not substituted for an
 original definition that is absent from that plan's stored body. Local affordances MUST NOT
 receive synthetic provenance.
+
+The [composed-properties proposal](../wot-composed-properties/README.md#retained-input-pins)
+explores carrying verified contributing source pins as result links. Those links would
+record exact input bytes, not replace per-affordance provenance or the publication
+snapshot's bindings. They are not members of either experimental projection context.
 
 ### 7.3 URI references and forms
 
@@ -630,7 +656,8 @@ selected base is unusable, or no base is available, the processor MUST reject th
 The deployment base is a resolution input associated with the exact source selected at that
 manifest occurrence, not an authored plan or source field. It MUST NOT change an absolute
 `href`, a projection-owned form, the source's identity or revision, or the original
-owner and origin used for any other reference, including `tm:ref` and `wotproj:resolvedFrom`.
+owner and origin used for any other reference, including `td:ref`, `tm:ref`, and
+`wotproj:resolvedFrom`.
 When the processor uses a deployment-supplied base, it MUST record that base as provenance
 on the form (`wotproj:resolvedFormBase`). It MUST retain that provenance
 if the resulting absolute form is later carried into another view. It MUST NOT add this

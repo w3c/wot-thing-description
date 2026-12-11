@@ -81,10 +81,10 @@ The publisher MUST independently enumerate external reference occurrences from
 the source bytes and their captured contexts. Recognized references are TM
 `tm:extends`, `tm:submodel` and ordinary `tm:ref` operators; TD `td:extends`,
 `td:subthing`, ordinary `td:ref` and `rel: "type"` links; and projection-source
-entries. A Projection Plans selector uses `tm:ref` in both TD and TM envelopes
-to select within its declared, bound manifest source; it does not create an
-independent target-selection occurrence. An ordinary external `td:ref` remains
-a recognized TD dependency. Interaction endpoints, documentation URLs and
+entries. A [projection selector](../wot-projections/spec.md#5-selection) selects
+within its declared, bound manifest source; neither `td:ref` nor `tm:ref` creates
+an independent target-selection occurrence when used as a selector. An ordinary
+external `td:ref` remains a recognized TD dependency. Interaction endpoints, documentation URLs and
 opaque extension data are not dependencies merely because they contain URIs.
 
 Each recognized external occurrence MUST have exactly one binding to an exact target revision in the captured set. Its key is the source revision plus reference location, not only the target's authored identifier. The binding MUST preserve the authored operator and reference string, including its fragment. With RFC 6901 locations, a link occurrence identifies the link object, an ordinary reference identifies the object containing `tm:ref` or `td:ref`, and a projection source identifies its manifest entry. Two occurrences can bind the same logical target to different revisions.
@@ -398,9 +398,17 @@ Ordinary TM composition uses `tm:extends`, `tm:submodel`, and `tm:ref` with vers
 
 A projection source-manifest entry follows the requirements in Section 3 and the [source manifest rules](../wot-projections/spec.md#4-source-manifest). The entry's expected media type determines its target kind; the provider contract determines its profile. The projection envelope's `version.model`, `version.instance` and root line do not supply source requirements.
 
-These requirements apply to manifest-source resolution, not to selector annotations. Projection selectors use `tm:ref` in both TD and TM envelopes and retain their projection-specific meaning; they do not acquire ordinary `tm:ref` floor semantics merely by sharing that member name. The projection proposal's closed selector-annotation set admits neither floors nor line selectors. Authors MUST NOT use selector-local requirements to select a different revision of a manifest source.
+These requirements apply to manifest-source resolution, not to selector annotations.
+The [selection rules](../wot-projections/spec.md#5-selection) determine whether `td:ref`
+or `tm:ref` selects an affordance from that source. Neither selector acquires the floor
+semantics of the ordinary reference operator. The projection proposal's closed
+selector-annotation set admits neither floors nor line selectors. Authors MUST NOT use
+selector-local requirements to select a different revision of a manifest source.
 
-An ordinary `tm:ref` that is not a projection selector can carry `tm:minVersion` as specified in Section 5.1. Ordinary TM references inside a retrieved source likewise retain their floors during dependency resolution. A source's TD type-link floors are evaluated against that source's own root metadata, not against the projection envelope's `version.model`.
+An ordinary `tm:ref` or `td:ref` outside the selector domain can carry its applicable
+floor (Sections 5.1 and 5.4). Ordinary references inside a retrieved source retain
+their floors during dependency resolution. A source's TD type-link floors are evaluated
+against that source's own root metadata, not against the projection envelope's `version.model`.
 
 A source digest does not pin transitive dependencies. The consumer MUST separately retain dependency resolution records or use source pins at the relevant dependency boundaries when reproducibility is required.
 

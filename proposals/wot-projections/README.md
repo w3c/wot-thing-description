@@ -94,14 +94,13 @@ do not supply source requirements. A source entry can also state how interaction
 are routed, pin the source bytes, select all affordances, apply a name prefix
 to bulk selections, or provide a bounded predicate.
 
-Explicit selectors use the existing `tm:ref` in both TD and TM envelopes. The projection-plan
-format reuses this Thing Model term; using it in a TD envelope does not waive the TD forms
-requirement, which resolution satisfies. The
-[TD Composition and Reuse proposal](../td-composition/README.md) defines the proposed
-ordinary TD reference mechanism alongside `td:extends` and `td:subthing`; its `td:ref` is not
-a projection selector, and its terms are provisional. Projection selection across TD/TM
-sources remains a projection-specific feature, not permission for cross-kind ordinary
-composition.
+A [version 2 marker](./spec.md#12-experimental-vocabulary) selects `td:ref` for a TD source
+and `tm:ref` for a TM source, independently of the plan's result kind. The version 1 marker
+keeps its existing `tm:ref` selectors. Both revisions use the same source-manifest vocabulary.
+The [TD Composition and Reuse proposal](../td-composition/README.md) defines ordinary
+`td:ref` alongside `td:extends` and `td:subthing`. Outside a marked plan, it does not select
+from a projection manifest. Cross-kind projection selection does not permit cross-kind
+ordinary composition or waive TD Forms requirements.
 
 An affordance-map member is an imported selection only when its reference identifies a
 manifest source and points to an affordance in the corresponding map in that source. Such a
@@ -175,7 +174,7 @@ that use projection plans for particular protocols.
 - Run the offline context checks with
   `node --test proposals/wot-projections/tests/experimental-vocabulary.test.js`
   after installing this repository's existing dependencies. These checks cover
-  JSON-LD expansion and source-list order, not complete projection resolution.
+  JSON-LD expansion, source-list order, and compact selector shape, not complete projection resolution.
 - Review the marked-envelope processing model with TD and TM implementers.
 - Specify and test explicit, bulk, and predicate selection, deterministic conflict handling,
   local-definition precedence, dependency closure, routing, contexts, and security.
