@@ -30,7 +30,8 @@ The classes they define:
 `thing_description.yaml` is the root schema. It imports the other three vocabularies, and they import each other where
 a term of one vocabulary points to a class of another, for example `forms` of an affordance pointing to `Form`.
 
-Nothing is generated from `thing_model.yaml` yet: it is not listed in `../wot-toolchain.yaml` and no schema imports it.
+`thing_model.yaml` is experimental. Nothing is generated from it yet: it is not listed in `../wot-toolchain.yaml` and
+no schema imports it.
 
 ## What is generated from them
 
