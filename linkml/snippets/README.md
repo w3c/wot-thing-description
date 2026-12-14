@@ -1,7 +1,49 @@
-# TD Spec Snippets
+# Examples of the specification
 
-JSON example snippets rendered inline in the W3C WoT Thing Description specification.
+Every example shown in the specification is a JSON file in this directory. An example needs three things: the JSON
+file, an entry in `_snippets.yaml` and a place in the template.
 
-For the complete authoring guide — naming, metadata fields, path notation, groups, validation — see the [Snippet Authoring Guide](https://github.com/w3c/wot-thing-description-toolchain/blob/main/docs/guidelines/snippet-authoring.md).
+## 1. The JSON file
 
-The snippet schema is part of the toolchain (`src/wot_toolchain/schemas/snippets.yaml`). `_snippets.yaml` is validated against it on every `wot-toolchain generate-wot-resources` run; an invalid file stops the run.
+One file per example, named `<name>.json`. It holds the complete TD or Thing Model; the specification can show a part
+of it.
+
+## 2. The entry in `_snippets.yaml`
+
+The key of the entry is the file name without `.json`.
+
+```yaml
+action-serialization:
+  id: action-serialization-sample
+  title: Sample of an Action serialization
+  hide_paths:
+    - "@context"
+    - securityDefinitions
+    - actions.*.forms.*
+```
+
+| Field        | Meaning                                                      | Default |
+| ------------ | ------------------------------------------------------------ | ------- |
+| `id`         | Anchor of the example in the specification                   |         |
+| `title`      | Title of the example                                         |         |
+| `layout`     | `aside` for a numbered example, `pre` for a plain code block | `aside` |
+| `hide_paths` | Members shown as `// ...`                                    |         |
+| `show_paths` | Members shown; all others become `// ...`                    |         |
+| `validate`   | `false` if the file is not a valid TD on purpose             | `true`  |
+
+An entry can also combine files: `compact` and `expanded` show a TD without and with its default values, `tabs` shows
+several files in tabs.
+
+## 3. The place in the template
+
+`%snippet('<name>')%` in `../index.template.html` inserts the example.
+
+## Validation
+
+`_snippets.yaml` is validated when the resources are generated. An invalid entry is reported as an error and fails the
+"Generate resources from LinkML" workflow.
+
+The JSON files are not yet validated against the generated JSON Schema in this repository.
+
+The [Snippet Authoring Guide](https://github.com/w3c/wot-thing-description-toolchain/blob/main/docs/guidelines/snippet-authoring.md)
+of the toolchain describes all fields with worked examples.
