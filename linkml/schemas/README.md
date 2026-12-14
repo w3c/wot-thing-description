@@ -9,28 +9,30 @@ the TD vocabulary, change a schema here. Do not edit a generated file.
 
 ## The schemas
 
+Each vocabulary schema is named after the prefix of its vocabulary.
+
 | File                          | Vocabulary          | Prefix       | Namespace                                  |
 | ----------------------------- | ------------------- | ------------ | ------------------------------------------ |
-| `thing_description.yaml`      | Thing Description   | `td`         | `https://www.w3.org/2019/wot/td#`          |
-| `hypermedia.yaml`             | Hypermedia Controls | `hctl`       | `https://www.w3.org/2019/wot/hypermedia#`  |
-| `wot_security.yaml`           | WoT Security        | `wotsec`     | `https://www.w3.org/2019/wot/security#`    |
+| `td.yaml`      | Thing Description   | `td`         | `https://www.w3.org/2019/wot/td#`          |
+| `hctl.yaml`             | Hypermedia Controls | `hctl`       | `https://www.w3.org/2019/wot/hypermedia#`  |
+| `wotsec.yaml`           | WoT Security        | `wotsec`     | `https://www.w3.org/2019/wot/security#`    |
 | `jsonschema.yaml`             | JSON Schema in RDF  | `jsonschema` | `https://www.w3.org/2019/wot/json-schema#` |
-| `thing_model.yaml`            | Thing Model         | `tm`         | `https://www.w3.org/2019/wot/tm#`          |
+| `tm.yaml`            | Thing Model         | `tm`         | `https://www.w3.org/2019/wot/tm#`          |
 | `profiles/td_jsonschema.yaml` | none, see [Profiles](#profiles) |  |                                            |
 
 The classes they define:
 
-- `thing_description.yaml`: `Thing`, `InteractionAffordance`, `PropertyAffordance`, `ActionAffordance`,
+- `td.yaml`: `Thing`, `InteractionAffordance`, `PropertyAffordance`, `ActionAffordance`,
   `EventAffordance`, `VersionInfo`, `MultiLanguage`
-- `hypermedia.yaml`: `Link`, `Form`, `ExpectedResponse`, `AdditionalExpectedResponse`
-- `wot_security.yaml`: `SecurityScheme` and its nine schemes, such as `BasicSecurityScheme` and `OAuth2SecurityScheme`
+- `hctl.yaml`: `Link`, `Form`, `ExpectedResponse`, `AdditionalExpectedResponse`
+- `wotsec.yaml`: `SecurityScheme` and its nine schemes, such as `BasicSecurityScheme` and `OAuth2SecurityScheme`
 - `jsonschema.yaml`: `DataSchema` and its seven subclasses, such as `ObjectSchema` and `StringSchema`
-- `thing_model.yaml`: `ThingModel`
+- `tm.yaml`: `ThingModel`
 
-`thing_description.yaml` is the root schema. It imports the other three vocabularies, and they import each other where
+`td.yaml` is the root schema. It imports the other three vocabularies, and they import each other where
 a term of one vocabulary points to a class of another, for example `forms` of an affordance pointing to `Form`.
 
-`thing_model.yaml` is experimental. Nothing is generated from it yet: it is not listed in `../wot-toolchain.yaml` and
+`tm.yaml` is experimental. Nothing is generated from it yet: it is not listed in `../wot-toolchain.yaml` and
 no schema imports it.
 
 ## What is generated from them
@@ -57,7 +59,7 @@ Each schema has a header (`id`, `name`, `version`, `prefixes`, `imports`) and th
 - `enums`: closed lists of values, such as the operation types of a form.
 - `types`: datatypes that LinkML does not have built in.
 
-A slot looks like this (from `hypermedia.yaml`):
+A slot looks like this (from `hctl.yaml`):
 
 ```yaml
 contentType:
