@@ -5,21 +5,25 @@ file, an entry in `_snippets.yaml` and a place in the template.
 
 ## 1. The JSON file
 
-One file per example, named `<name>.json`. It holds the complete TD or Thing Model; the specification can show a part
-of it.
+One file per example, named `<name>.json`. It usually holds a complete TD or Thing Model; the specification can show
+a part of it.
 
 ## 2. The entry in `_snippets.yaml`
 
-The key of the entry is the file name without `.json`.
+Entries are listed under `snippets:`. The key of an entry is the file name without `.json`.
 
 ```yaml
-action-serialization:
-  id: action-serialization-sample
-  title: Sample of an Action serialization
-  hide_paths:
-    - "@context"
-    - securityDefinitions
-    - actions.*.forms.*
+snippets:
+  action-serialization:
+    id: action-serialization-sample
+    title: Sample of an Action serialization
+    hide_paths:
+      - "@context"
+      - id
+      - title
+      - securityDefinitions
+      - security
+      - actions.*.forms.*
 ```
 
 | Field        | Meaning                                                      | Default |
@@ -29,10 +33,10 @@ action-serialization:
 | `layout`     | `aside` for a numbered example, `pre` for a plain code block | `aside` |
 | `hide_paths` | Members shown as `// ...`                                    |         |
 | `show_paths` | Members shown; all others become `// ...`                    |         |
-| `validate`   | `false` if the file is not a valid TD on purpose             | `true`  |
+| `validate`   | `false` skips the validation of the file                     | `true`  |
 
-An entry can also combine files: `compact` and `expanded` show a TD without and with its default values, `tabs` shows
-several files in tabs.
+Entries under `groups:` combine files: `compact` and `expanded` show a TD without and with its default values, `tabs`
+shows several files in tabs.
 
 ## 3. The place in the template
 
@@ -44,7 +48,8 @@ several files in tabs.
 "Generate resources from LinkML" workflow.
 
 The same workflow validates each JSON file: a TD against the generated JSON Schema, a Thing Model against
-`validation/tm-json-schema-validation.json`. A file with `validate: false` is skipped.
+`validation/tm-json-schema-validation.json`. A file with `validate: false` is skipped, for example a file that holds
+only a part of a TD.
 
 The [Snippet Authoring Guide](https://github.com/w3c/wot-thing-description-toolchain/blob/main/docs/guidelines/snippet-authoring.md)
 of the toolchain describes all fields with worked examples.
