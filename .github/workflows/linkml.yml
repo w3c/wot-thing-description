@@ -24,11 +24,16 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
 
       - name: Generate the resources
-        # the toolchain logs an error and goes on, so the log is checked for one
         run: |
           uv run --no-project --python 3.14 --with-requirements linkml/requirements.txt \
-            wot-toolchain generate-wot-resources --config linkml/wot-toolchain.yaml 2>&1 | tee generate.log
-          ! grep -q "ERROR" generate.log
+            wot-toolchain generate-wot-resources --config linkml/wot-toolchain.yaml
+
+      - name: Validate the examples against the generated JSON Schema
+        run: |
+          uv run --no-project --python 3.14 --with-requirements linkml/requirements.txt \
+            wot-toolchain validate-snippets --snippets linkml/snippets \
+            --td-schema linkml/gens/jsonschema/jsonschema.json \
+            --tm-schema validation/tm-json-schema-validation.json
 
       - name: Check the generated resources
         run: |
