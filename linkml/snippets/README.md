@@ -43,7 +43,8 @@ several files in tabs.
 `_snippets.yaml` is validated when the resources are generated. An invalid entry is reported as an error and fails the
 "Generate resources from LinkML" workflow.
 
-The JSON files are not yet validated against the generated JSON Schema in this repository.
+The same workflow validates each JSON file: a TD against the generated JSON Schema, a Thing Model against
+`validation/tm-json-schema-validation.json`. A file with `validate: false` is skipped.
 
 The [Snippet Authoring Guide](https://github.com/w3c/wot-thing-description-toolchain/blob/main/docs/guidelines/snippet-authoring.md)
 of the toolchain describes all fields with worked examples.
