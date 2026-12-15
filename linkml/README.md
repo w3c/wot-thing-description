@@ -19,7 +19,6 @@ The files in this directory are the sources of the next TD version (`td-next`). 
 | `snippets/`           | Examples shown in the specification, validated against the generated JSON Schema. See its [README](snippets/README.md)                                                                                  |
 | `xref/glossary.yaml`  | Terms the specification text links to                                                                                                                                                                   |
 | `extra-asserts.html`  | Assertions that are tested but are not in the specification                                                                                                                                             |
-| `figures/`            | Static figures of the specification, such as the binding mechanism. They are not generated                                                                                                              |
 | `wot-toolchain.yaml`  | Config of the toolchain: the schemas, the generators and the paths of the inputs                                                                                                                        |
 | `requirements.txt`    | The toolchain version the resources are generated with                                                                                                                                                  |
 
