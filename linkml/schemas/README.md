@@ -11,14 +11,14 @@ the TD vocabulary, change a schema here. Do not edit a generated file.
 
 Each vocabulary schema is named after the prefix of its vocabulary.
 
-| File                          | Vocabulary          | Prefix       | Namespace                                  |
-| ----------------------------- | ------------------- | ------------ | ------------------------------------------ |
-| `td.yaml`      | Thing Description   | `td`         | `https://www.w3.org/2019/wot/td#`          |
-| `hctl.yaml`             | Hypermedia Controls | `hctl`       | `https://www.w3.org/2019/wot/hypermedia#`  |
-| `wotsec.yaml`           | WoT Security        | `wotsec`     | `https://www.w3.org/2019/wot/security#`    |
-| `jsonschema.yaml`             | JSON Schema in RDF  | `jsonschema` | `https://www.w3.org/2019/wot/json-schema#` |
-| `tm.yaml`            | Thing Model         | `tm`         | `https://www.w3.org/2019/wot/tm#`          |
-| `profiles/td_jsonschema.yaml` | none, see [Profiles](#profiles) |  |                                            |
+| File                          | Vocabulary                      | Prefix       | Namespace                                  |
+| ----------------------------- | ------------------------------- | ------------ | ------------------------------------------ |
+| `td.yaml`                     | Thing Description               | `td`         | `https://www.w3.org/2019/wot/td#`          |
+| `hctl.yaml`                   | Hypermedia Controls             | `hctl`       | `https://www.w3.org/2019/wot/hypermedia#`  |
+| `wotsec.yaml`                 | WoT Security                    | `wotsec`     | `https://www.w3.org/2019/wot/security#`    |
+| `jsonschema.yaml`             | JSON Schema in RDF              | `jsonschema` | `https://www.w3.org/2019/wot/json-schema#` |
+| `tm.yaml`                     | Thing Model                     | `tm`         | `https://www.w3.org/2019/wot/tm#`          |
+| `profiles/td_jsonschema.yaml` | none, see [Profiles](#profiles) |              |                                            |
 
 The classes they define:
 

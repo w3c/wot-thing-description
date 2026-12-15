@@ -4,17 +4,17 @@ The files in this directory are the sources of the next TD version (`td-next`). 
 [wot-toolchain](https://github.com/w3c/wot-thing-description-toolchain) generates the specification, the JSON Schema,
 the JSON-LD contexts, the ontologies, the SHACL shapes and the class diagrams from them.
 
-| Path                  | Content                                                                     |
-| --------------------- | --------------------------------------------------------------------------- |
-| `wot-toolchain.yaml`  | Config of the toolchain: which schemas, which generators, where the inputs are |
-| `requirements.txt`    | The toolchain version the resources are generated with                      |
+| Path                  | Content                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `wot-toolchain.yaml`  | Config of the toolchain: which schemas, which generators, where the inputs are       |
+| `requirements.txt`    | The toolchain version the resources are generated with                               |
 | `schemas/`            | LinkML schemas of the TD, hypermedia controls, security and data schema vocabularies |
-| `index.template.html` | Template of the specification, the generated sections are inserted into it  |
-| `spec/sections/`      | Prose of the class sections of the specification                            |
-| `snippets/`           | Examples shown in the specification, validated against the generated JSON Schema |
-| `xref/glossary.yaml`  | Terms the specification text links to                                       |
-| `extra-asserts.html`  | Assertions that are tested but are not in the specification                 |
-| `figures/`            | Hand-made figures of the specification                                      |
+| `index.template.html` | Template of the specification, the generated sections are inserted into it           |
+| `spec/sections/`      | Prose of the class sections of the specification                                     |
+| `snippets/`           | Examples shown in the specification, validated against the generated JSON Schema     |
+| `xref/glossary.yaml`  | Terms the specification text links to                                                |
+| `extra-asserts.html`  | Assertions that are tested but are not in the specification                          |
+| `figures/`            | Hand-made figures of the specification                                               |
 
 ## Generating the resources
 
