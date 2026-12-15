@@ -35,5 +35,5 @@ uv run --no-project --python 3.14 --with-requirements linkml/requirements.txt \
 The resources are written to `linkml/gens/`, which is not committed. The published files of this repository
 (`index.html`, `context/`, `validation/`, `ontology/`, `visualization/`) are not touched.
 
-The "Generate resources from LinkML" workflow does the same for every pull request that changes this directory and
-uploads the result as the `td-resources` artifact.
+The "Generate resources from LinkML" workflow does the same for every pull request that changes this directory, and
+uploads the result as the `td-resources` artifact. It also validates the examples in `snippets/`.
