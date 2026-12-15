@@ -4,8 +4,8 @@ These schemas define the vocabulary of the next TD version (`td-next`): its clas
 of them are mandatory. They are written in [LinkML](https://linkml.io/linkml/), a YAML language for data models.
 
 Every term is defined here once. The specification tables, the JSON Schema, the JSON-LD contexts, the ontologies, the
-SHACL shapes and the class diagrams are generated from these files, so they cannot disagree with one another. To change
-the TD vocabulary, change a schema here. Do not edit a generated file.
+SHACL shapes and the class diagrams are generated from these files, so a change is made in one place. To change the TD
+vocabulary, change a schema here. Do not edit a generated file.
 
 ## The schemas
 
@@ -80,12 +80,14 @@ contentType:
 - `spec_description` is the text of the specification table. It may use the markup of the specification: backticks
   for code and `[[RFC2046]]` for a reference.
 
-A class lists its slots under `slots`. What holds for a slot in that class only, such as being mandatory there, is
+A class lists its slots under `slots`. A term that only one class has can be defined inside that class under
+`attributes` instead. What holds for a slot in that class only, such as being mandatory there, is
 stated under `slot_usage` (from `profiles/td_jsonschema.yaml`):
 
 ```yaml
 RootForm:
   is_a: Form
+  description: A form of the Thing itself, which has no default operation type.
   slot_usage:
     op:
       required: true
@@ -139,7 +141,7 @@ the shape of the `@context` array. Only the JSON Schema is generated from it.
 ## Versions
 
 Each schema states its version in `version` of its header. The vocabulary schemas say `td-next`. The profile says
-`td-next-<UTC date and time>`, written by hand for now, and the generated JSON Schema carries that value.
+`td-next-<UTC date and time>`, and the generated JSON Schema carries that value. Update it when the profile changes.
 
 ## Further reading
 
