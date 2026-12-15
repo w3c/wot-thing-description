@@ -1,20 +1,27 @@
 # LinkML sources of the Thing Description
 
 The files in this directory are the sources of the next TD version (`td-next`). The
-[wot-toolchain](https://github.com/w3c/wot-thing-description-toolchain) generates the specification, the JSON Schema,
-the JSON-LD contexts, the ontologies, the SHACL shapes and the class diagrams from them.
+[wot-toolchain](https://github.com/w3c/wot-thing-description-toolchain) generates these resources from them:
 
-| Path                  | Content                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| `wot-toolchain.yaml`  | Config of the toolchain: which schemas, which generators, where the inputs are       |
-| `requirements.txt`    | The toolchain version the resources are generated with                               |
-| `schemas/`            | LinkML schemas of the TD, hypermedia controls, security and data schema vocabularies |
-| `index.template.html` | Template of the specification, the generated sections are inserted into it           |
-| `spec/sections/`      | Prose of the class sections of the specification                                     |
-| `snippets/`           | Examples shown in the specification, validated against the generated JSON Schema     |
-| `xref/glossary.yaml`  | Terms the specification text links to                                                |
-| `extra-asserts.html`  | Assertions that are tested but are not in the specification                          |
-| `figures/`            | Hand-made figures of the specification                                               |
+- the specification (`index.html`) and the list of its assertions
+- the JSON Schema that validates a TD
+- the JSON-LD contexts
+- the ontologies of the four vocabularies
+- the SHACL shapes
+- the class diagrams of the four vocabularies
+- one LinkML schema that merges all vocabulary schemas
+
+| Path                  | Content                                                                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemas/`            | LinkML schemas of the TD, Hypermedia Controls, WoT Security and JSON Schema vocabularies, the Thing Model schema (experimental) and the profile of the JSON Schema. See its [README](schemas/README.md) |
+| `index.template.html` | Template of the specification. The generated vocabulary tables, class diagrams and examples are inserted into it                                                                                        |
+| `spec/sections/`      | Prose of the class sections of the specification                                                                                                                                                        |
+| `snippets/`           | Examples shown in the specification, validated against the generated JSON Schema. See its [README](snippets/README.md)                                                                                  |
+| `xref/glossary.yaml`  | Terms the specification text links to                                                                                                                                                                   |
+| `extra-asserts.html`  | Assertions that are tested but are not in the specification                                                                                                                                             |
+| `figures/`            | Static figures of the specification, such as the binding mechanism. They are not generated                                                                                                              |
+| `wot-toolchain.yaml`  | Config of the toolchain: the schemas, the generators and the paths of the inputs                                                                                                                        |
+| `requirements.txt`    | The toolchain version the resources are generated with                                                                                                                                                  |
 
 ## Generating the resources
 
