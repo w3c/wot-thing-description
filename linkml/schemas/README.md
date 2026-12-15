@@ -39,16 +39,20 @@ no schema imports it.
 
 The resources are written to `linkml/gens/`. The [README of `linkml/`](../README.md) has the command.
 
-| Generated file                              | Content                                     | From                          |
-| ------------------------------------------- | ------------------------------------------- | ----------------------------- |
-| `index.html`                                | The specification, with one table per class | all four vocabularies         |
-| `jsonschema/jsonschema.json`                | JSON Schema that validates a TD             | `profiles/td_jsonschema.yaml` |
-| `jsonldcontext/context.jsonld`              | JSON-LD context of the TD                   | all four vocabularies         |
-| `jsonldcontext/<vocabulary>-context.jsonld` | JSON-LD context of one vocabulary           | that vocabulary               |
-| `owl/<prefix>.ttl`                          | Ontology of one vocabulary                  | that vocabulary               |
-| `shacl/shapes.shacl.ttl`                    | SHACL shapes that validate a TD as RDF      | all four vocabularies         |
-| `static/visualization/<prefix>.svg`         | Class diagram of one vocabulary             | that vocabulary               |
-| `linkml/linkml.yaml`                        | All schemas merged into one file            | all four vocabularies         |
+| Generated file                              | Content                                               | From                          |
+| ------------------------------------------- | ----------------------------------------------------- | ----------------------------- |
+| `index.html`                                | The specification, with one table per class           | all four vocabularies         |
+| `assertions/assertions.csv`                 | The assertions of the specification                   | the specification             |
+| `jsonschema/jsonschema.json`                | JSON Schema that validates a TD                       | `profiles/td_jsonschema.yaml` |
+| `jsonldcontext/context.jsonld`              | JSON-LD context of the TD                             | all four vocabularies         |
+| `jsonldcontext/td-context.jsonld`           | JSON-LD context of the Thing Description vocabulary   | `td.yaml`                     |
+| `jsonldcontext/hypermedia-context.jsonld`   | JSON-LD context of the Hypermedia Controls vocabulary | `hctl.yaml`                   |
+| `jsonldcontext/wot-security-context.jsonld` | JSON-LD context of the WoT Security vocabulary        | `wotsec.yaml`                 |
+| `jsonldcontext/json-schema-context.jsonld`  | JSON-LD context of the JSON Schema vocabulary         | `jsonschema.yaml`             |
+| `owl/<prefix>.ttl`                          | Ontology of one vocabulary                            | that vocabulary               |
+| `shacl/shapes.shacl.ttl`                    | SHACL shapes that validate a TD as RDF                | all four vocabularies         |
+| `static/visualization/<prefix>.svg`         | Class diagram of one vocabulary                       | that vocabulary               |
+| `linkml/linkml.yaml`                        | All schemas merged into one file                      | all four vocabularies         |
 
 ## How a schema is built
 
