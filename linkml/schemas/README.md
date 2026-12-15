@@ -13,11 +13,11 @@ Each vocabulary schema is named after the prefix of its vocabulary.
 
 | File                          | Vocabulary                      | Prefix       | Namespace                                  |
 | ----------------------------- | ------------------------------- | ------------ | ------------------------------------------ |
-| `td.yaml`                     | Thing Description               | `td`         | `https://www.w3.org/2019/wot/td#`          |
-| `hctl.yaml`                   | Hypermedia Controls             | `hctl`       | `https://www.w3.org/2019/wot/hypermedia#`  |
-| `wotsec.yaml`                 | WoT Security                    | `wotsec`     | `https://www.w3.org/2019/wot/security#`    |
-| `jsonschema.yaml`             | JSON Schema in RDF              | `jsonschema` | `https://www.w3.org/2019/wot/json-schema#` |
-| `tm.yaml`                     | Thing Model                     | `tm`         | `https://www.w3.org/2019/wot/tm#`          |
+| `td.yaml`                     | Thing Description               | `td`         | `https://www.w3.org/ns/wot-next/td-ontology#`          |
+| `hctl.yaml`                   | Hypermedia Controls             | `hctl`       | `https://www.w3.org/ns/wot-next/hypermedia-ontology#`  |
+| `wotsec.yaml`                 | WoT Security                    | `wotsec`     | `https://www.w3.org/ns/wot-next/security-ontology#`    |
+| `jsonschema.yaml`             | JSON Schema in RDF              | `jsonschema` | `https://www.w3.org/ns/wot-next/json-schema-ontology#` |
+| `tm.yaml`                     | Thing Model                     | `tm`         | `https://www.w3.org/ns/wot-next/tm-ontology#`          |
 | `profiles/td_jsonschema.yaml` | none, see [Profiles](#profiles) |              |                                            |
 
 The classes they define:
