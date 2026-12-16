@@ -20,15 +20,14 @@ The files in this directory are the sources of the next TD version (`td-next`). 
 | `xref/glossary.yaml`  | Terms the specification text links to                                                                                                                                                                   |
 | `extra-asserts.html`  | Assertions that are tested but are not in the specification                                                                                                                                             |
 | `wot-toolchain.yaml`  | Config of the toolchain: the schemas, the generators and the paths of the inputs                                                                                                                        |
-| `requirements.txt`    | The toolchain version the resources are generated with                                                                                                                                                  |
+| `pyproject.toml`      | The toolchain version the resources are generated with                                                                                                                                                  |
 
 ## Generating the resources
 
 [uv](https://docs.astral.sh/uv/) and [Graphviz](https://graphviz.org/) are needed. From the root of the repository:
 
 ```bash
-uv run --no-project --python 3.14 --with-requirements linkml/requirements.txt \
-  wot-toolchain generate-wot-resources --config linkml/wot-toolchain.yaml
+uv run --project linkml wot-toolchain generate-wot-resources --config linkml/wot-toolchain.yaml
 ```
 
 The resources are written to `linkml/gens/`, which is not committed. The published files of this repository
