@@ -19,15 +19,6 @@ Each vocabulary schema is named after the prefix of its vocabulary.
 | `jsonschema.yaml` | JSON Schema in RDF  | `jsonschema` | `https://www.w3.org/ns/wot-next/json-schema-ontology#` |
 | `tm.yaml`         | Thing Model         | `tm`         | `https://www.w3.org/ns/wot-next/tm-ontology#`          |
 
-The classes they define:
-
-- `td.yaml`: `Thing`, `InteractionAffordance`, `PropertyAffordance`, `ActionAffordance`,
-  `EventAffordance`, `VersionInfo`, `MultiLanguage`
-- `hctl.yaml`: `Link`, `Form`, `ExpectedResponse`, `AdditionalExpectedResponse`
-- `wotsec.yaml`: `SecurityScheme` and its nine schemes, such as `BasicSecurityScheme` and `OAuth2SecurityScheme`
-- `jsonschema.yaml`: `DataSchema` and its seven subclasses, such as `ObjectSchema` and `StringSchema`
-- `tm.yaml`: `ThingModel`
-
 `td.yaml` is the root schema. It imports the other three vocabularies, and they import each other where
 a term of one vocabulary points to a class of another, for example `forms` of an affordance pointing to `Form`.
 
