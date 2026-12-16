@@ -1,0 +1,491 @@
+id: https://www.w3.org/ns/wot-next/json-schema-ontology
+name: jsonschema
+title: JSON Schema in RDF
+description: >-
+  Vocabulary for data schema specifications in the W3C Web of Things Thing Description model.
+version: "td-next"
+license: http://purl.org/NET/rdflicense/cc-by4.0
+created_by: mailto:mahda.noura@siemens.com
+created_on: "2026-12-15T00:00:00Z"
+last_updated_on: "2026-12-15T00:00:00Z"
+see_also:
+  - https://www.w3.org/TR/wot-thing-description-2.0/
+  - https://www.w3.org/TR/wot-thing-description-2.0/#sec-data-schema-vocabulary-definition
+annotations:
+  dcterms:publisher:
+    value:
+      "@type": schemaorg:Organization
+      schemaorg:name: W3C Web of Things Working Group
+      schemaorg:url: https://www.w3.org/WoT/WG/
+
+prefixes:
+  dcterms: http://purl.org/dc/terms/
+  jsonschema: https://www.w3.org/ns/wot-next/json-schema-ontology#
+  linkml: https://w3id.org/linkml/
+  xsd: http://www.w3.org/2001/XMLSchema#
+  owl: http://www.w3.org/2002/07/owl#
+  qudt: http://qudt.org/schema/qudt/
+default_prefix: jsonschema
+imports:
+  - linkml:types
+  - td
+
+types:
+  NonNegativeInteger:
+    description: An integer that cannot be negative
+    uri: xsd:unsignedInt
+    base: integer
+    minimum_value: 0
+
+
+enums:
+  DataSchemaType:
+    description: Assignment of JSON-based data types compatible with JSON Schema
+    enum_uri: linkml:uri
+    permissible_values:
+      object:
+        description: Represents an object type
+        meaning: jsonschema:ObjectSchema
+      array:
+        description: Represents an array type
+        meaning: jsonschema:ArraySchema
+      string:
+        description: Represents a string type
+        meaning: jsonschema:StringSchema
+      number:
+        description: Represents a number type
+        meaning: jsonschema:NumberSchema
+      integer:
+        description: Represents an integer type
+        meaning: jsonschema:IntegerSchema
+      boolean:
+        description: Represents a boolean type
+        meaning: jsonschema:BooleanSchema
+      "null":
+        description: Represents a null type
+        meaning: jsonschema:NullSchema
+
+slots:
+  minimum:
+    description: >-
+      Specifies a minimum numeric value, representing an inclusive lower limit. Only applicable for associated number or integer types.
+    slot_uri: jsonschema:minimum
+    range: double
+  maximum:
+    description: >-
+      Specifies a maximum numeric value, representing an inclusive upper limit.
+      Only applicable for associated number or integer types.
+    slot_uri: jsonschema:maximum
+    range: double
+  exclusiveMinimum:
+    description: >-
+      Specifies a minimum numeric value, representing an exclusive lower limit.
+      Only applicable for associated number or integer types.
+    slot_uri: jsonschema:exclusiveMinimum
+    range: double
+  exclusiveMaximum:
+    description: >-
+      Specifies a maximum numeric value, representing an exclusive upper limit.
+      Only applicable for associated number or integer types.
+    slot_uri: jsonschema:exclusiveMaximum
+    range: double
+  multipleOf:
+    description: >-
+      Specifies the multipleOf value number. The value must strictly greater than 0.
+      Only applicable for associated number or integer types.
+    slot_uri: jsonschema:multipleOf
+    range: double
+    minimum_value: 0
+    none_of:
+      - equals_number: 0
+  oneOf:
+    description: >-
+      Used to ensure that the data is valid against one of the specified schemas in the array. This can be used to describe multiple input or output schemas.
+    slot_uri: jsonschema:oneOf
+    domain: DataSchema
+    multivalued: true
+    range: DataSchema
+    inlined_as_list: true
+  propertyName:
+    description: >-
+      Used to store the indexing name in the parent object when this schema appears as a property of an object schema.
+    slot_uri: jsonschema:propertyName
+    domain: DataSchema
+    range: string
+    annotations:
+      spec_exclude: true
+  type:
+    description: >-
+      Assignment of JSON-based data types compatible with JSON Schema (one of boolean, integer, number, string, object, array, or null).
+    slot_uri: jsonschema:type
+    domain: DataSchema
+    range: DataSchemaType
+  writeOnly:
+    description: >-
+      Boolean value that is a hint to indicate whether a property interaction / value is write only (=true) or not (=false).
+      Also see Interaction Semantics for further information on the usage patterns and implications.
+    slot_uri: jsonschema:writeOnly
+    domain: DataSchema
+    annotations:
+      spec_description: >-
+        Boolean value that is a hint to indicate whether a property interaction / value is write only (=true) or not (=false).
+        Also see [[[#interaction-semantics]]] for further information on the usage patterns and implications.
+    range: boolean
+  readOnly:
+    description: >-
+      Boolean value that is a hint to indicate whether a property interaction / value is read only (=true) or not (=false).
+      Also see Interaction Semantics for further information on the usage patterns and implications.
+    slot_uri: jsonschema:readOnly
+    domain: DataSchema
+    annotations:
+      spec_description: >-
+        Boolean value that is a hint to indicate whether a property interaction / value is read only (=true) or not (=false).
+        Also see [[[#interaction-semantics]]] for further information on the usage patterns and implications.
+    range: boolean
+  unit:
+    description: >-
+      Provides unit information that is used, e.g., in international science, engineering, and business. To preserve uniqueness, it is recommended that the value of the unit points to a semantic definition.
+    slot_uri: qudt:unit
+    annotations:
+      spec_description: >-
+        Provides unit information that is used, e.g., in international science, engineering, and business. To preserve uniqueness, it is recommended that the value of the unit points to a semantic definition (also see Section [Semantic Annotations](#semantic-annotations-example-version-units)).
+    range: uriorcurie
+    implements:
+      - owl:ObjectProperty
+  enum:
+    description: >-
+      Restricted set of values provided as an array.
+    slot_uri: jsonschema:enum
+    domain: DataSchema
+    range: Any
+    multivalued: true
+    list_elements_unique: true
+    minimum_cardinality: 1
+    implements:
+      - owl:DatatypeProperty
+  format:
+    description: >-
+      Allows validation based on a format pattern such as "date-time", "email", "uri", etc.
+    slot_uri: jsonschema:format
+    domain: DataSchema
+    annotations:
+      spec_description: >-
+        Allows validation based on a format pattern such as "date-time", "email", "uri", etc. (Also see below.)
+    range: string
+  const:
+    description: >-
+      Provides a constant value.
+    slot_uri: jsonschema:const
+    domain: DataSchema
+    range: Any
+    implements:
+      - owl:DatatypeProperty
+  default:
+    description: >-
+      Supply a default value. The value SHOULD validate against the data schema in which it resides.
+    slot_uri: jsonschema:default
+    domain: DataSchema
+    implements:
+      - owl:DatatypeProperty
+    annotations:
+      spec_description: >-
+        Supply a default value. The value SHOULD validate against the data schema in which it resides.
+    range: Any
+  items:
+    description: Used to define the characteristics of an array.
+    slot_uri: jsonschema:items
+    domain: ArraySchema
+    range: DataSchema
+  maxItems:
+    description: >-
+      Defines the maximum number of items that have to be in the array.
+    slot_uri: jsonschema:maxItems
+    domain: ArraySchema
+    range: NonNegativeInteger
+  minItems:
+    description: >-
+      Defines the minimum number of items that have to be in the array.
+    slot_uri: jsonschema:minItems
+    domain: ArraySchema
+    range: NonNegativeInteger
+  required:
+    description: >-
+      Defines which members of the object type are mandatory, i.e. which members are mandatory in the payload that is to be sent (e.g., input of invokeaction, writeproperty) and what members will be definitely delivered in the payload that is being received (e.g., output of invokeaction, readproperty)
+    slot_uri: jsonschema:required
+    domain: ObjectSchema
+    annotations:
+      spec_description: >-
+        Defines which members of the object type are mandatory, i.e. which members are mandatory in the payload that is to be sent (e.g., input of `invokeaction`, `writeproperty`) and what members will be definitely delivered in the payload that is being received (e.g., output of `invokeaction`, `readproperty`)
+    range: string
+    multivalued: true
+
+classes:
+  Any:
+    class_uri: linkml:Any
+    annotations:
+      spec_exclude: true
+  DataSchema:
+    description: >-
+      A data schema describes the data format used. It can be used for validation.
+    class_uri: jsonschema:DataSchema
+    annotations:
+      jsonschema_flatten_subclasses: true
+      spec_description: >-
+        Metadata that describes the data format used. It can be used for validation.
+    extra_slots:
+      allowed: true
+    attributes:
+      name:
+        identifier: true
+        range: string
+        description: Name of the data schema definition.
+        annotations:
+          spec_exclude: true
+    slots:
+      - atType
+      - title
+      - titles
+      - description
+      - descriptions
+      - const
+      - default
+      - unit
+      - oneOf
+      - enum
+      - readOnly
+      - writeOnly
+      - format
+      - type
+    slot_usage:
+      format:
+        description: >-
+          Allows validation based on a format pattern such as "date-time", "email", "uri", etc.
+        annotations:
+          spec_description: >-
+            Allows validation based on a format pattern such as "date-time", "email", "uri", etc. (Also see below.)
+      readOnly:
+        annotations:
+          spec_default: true
+      writeOnly:
+        annotations:
+          spec_default: true
+  ArraySchema:
+    description: >-
+      Metadata describing data of type array. This subclass is indicated by the value array assigned to type in
+      DataSchema instances.
+    class_uri: jsonschema:ArraySchema
+    is_a: DataSchema
+    annotations:
+      spec_description: >-
+        Metadata describing data of type [=array=]. This [=subclass=] is indicated by the value `array` assigned to `type` in `DataSchema` instances.
+    extra_slots:
+      allowed: true
+    slots:
+      - items
+      - minItems
+      - maxItems
+    slot_usage:
+      type:
+        any_of:
+          - range: string
+            equals_string_in:
+              - "array"
+      items:
+        description: Used to define the characteristics of an array.
+        range: DataSchema
+        exactly_one_of:
+          - range: DataSchema
+            inlined: true
+          - range: DataSchema
+            multivalued: true
+            inlined_as_list: true
+  BooleanSchema:
+    description: >-
+      Metadata describing data of type boolean. This subclass is indicated by the value boolean assigned to type in
+      DataSchema instances.
+    class_uri: jsonschema:BooleanSchema
+    is_a: DataSchema
+    slot_usage:
+      type:
+        any_of:
+          - range: string
+            equals_string_in:
+              - "boolean"
+    annotations:
+      spec_description: >-
+        Metadata describing data of type `boolean`. This [=subclass=] is indicated by the value `boolean` assigned to `type` in `DataSchema` instances.
+    extra_slots:
+      allowed: true
+  NumberSchema:
+    description: >-
+      Metadata describing data of type number. This subclass is indicated by the value number assigned to type in
+      DataSchema instances.
+    class_uri: jsonschema:NumberSchema
+    is_a: DataSchema
+    slot_usage:
+      type:
+        any_of:
+          - range: string
+            equals_string_in:
+              - "number"
+    annotations:
+      spec_description: >-
+        Metadata describing data of type `number`. This [=subclass=] is indicated by the value `number` assigned to `type` in `DataSchema` instances.
+    extra_slots:
+      allowed: true
+    slots:
+      - minimum
+      - exclusiveMinimum
+      - maximum
+      - exclusiveMaximum
+      - multipleOf
+  IntegerSchema:
+    description: >-
+      Metadata describing data of type integer. This subclass is indicated by the value integer assigned to type in
+      DataSchema instances.
+    class_uri: jsonschema:IntegerSchema
+    is_a: DataSchema
+    annotations:
+      spec_description: >-
+        Metadata describing data of type `integer`. This [=Subclass=] is indicated by the value `integer` assigned to `type` in `DataSchema` instances.
+    extra_slots:
+      allowed: true
+    slots:
+      - minimum
+      - exclusiveMinimum
+      - maximum
+      - exclusiveMaximum
+      - multipleOf
+    slot_usage:
+      type:
+        any_of:
+          - range: string
+            equals_string_in:
+              - "integer"
+      minimum:
+        range: integer
+      maximum:
+        range: integer
+      exclusiveMinimum:
+        range: integer
+      exclusiveMaximum:
+        range: integer
+      multipleOf:
+        range: integer
+  ObjectSchema:
+    description: >-
+      Metadata describing data of type object. This subclass is indicated by the value object assigned to type in
+      DataSchema instances.
+    class_uri: jsonschema:ObjectSchema
+    is_a: DataSchema
+    annotations:
+      spec_description: >-
+        Metadata describing data of type [=Object=]. This [=Subclass=] is indicated by the value `object` assigned to `type` in `DataSchema` instances.
+    extra_slots:
+      allowed: true
+    slots:
+      - properties
+      - required
+    slot_usage:
+      type:
+        any_of:
+          - range: string
+            equals_string_in:
+              - "object"
+      properties:
+        slot_uri: jsonschema:properties
+        annotations:
+          jsonld_index: jsonschema:propertyName
+        description: Data schema nested definitions.
+        range: DataSchema
+        inlined: true
+  StringSchema:
+    description: >-
+      Metadata describing data of type string. This subclass is indicated by the value string assigned to type in
+      DataSchema instances.
+    class_uri: jsonschema:StringSchema
+    is_a: DataSchema
+    slot_usage:
+      type:
+        any_of:
+          - range: string
+            equals_string_in:
+              - "string"
+    annotations:
+      spec_description: >-
+        Metadata describing data of type `string`. This [=Subclass=] is indicated by the value `string` assigned to `type` in `DataSchema` instances.
+    extra_slots:
+      allowed: true
+    attributes:
+      minLength:
+        slot_uri: jsonschema:minLength
+        domain: StringSchema
+        description: Specifies the minimum length of a string. Only applicable for associated string types.
+        range: NonNegativeInteger
+      maxLength:
+        slot_uri: jsonschema:maxLength
+        domain: StringSchema
+        description: Specifies the maximum length of a string. Only applicable for associated string types.
+        range: NonNegativeInteger
+      pattern:
+        slot_uri: jsonschema:pattern
+        domain: StringSchema
+        description: >-
+          Provides a regular expression to express constraints of the string value.
+          The regular expression must follow the ECMA 262 dialect.
+        annotations:
+          spec_description: >-
+            Provides a regular expression to express constraints of the string value. The regular expression must follow the [[ECMA-262]] dialect.
+        range: string
+      contentEncoding:
+        slot_uri: jsonschema:contentEncoding
+        domain: StringSchema
+        description: >-
+          Specifies the encoding used to store the contents, as specified in RFC 2045 (Section 6.1) and RFC 4648.
+        annotations:
+          spec_description: >-
+            Specifies the encoding used to store the contents, as specified in [[RFC2045]] (Section 6.1) and [[RFC4648]].
+        range: string
+        examples:
+          - value: 7bit
+          - value: 8bit
+          - value: binary
+          - value: quoted-printable
+          - value: base16
+          - value: base32
+          - value: base64
+      contentMediaType:
+        slot_uri: jsonschema:contentMediaType
+        domain: StringSchema
+        description: Specifies the MIME type of the contents of a string value, as described in RFC 2046.
+        annotations:
+          spec_description: >-
+            Specifies the MIME type of the contents of a string value, as described in [[RFC2046]].
+        range: string
+        examples:
+          - value: image/png
+          - value: audio/mpeg
+  NullSchema:
+    description: >-
+      Metadata describing data of type null. This subclass is indicated by the value null assigned to type in
+      DataSchema instances. This Subclass describes only one acceptable value, namely null. It is important to note
+      that null does not mean the absence of a value. It is analogous to null in JavaScript, None in Python, null
+      in Java and nil in Ruby programming languages. It can be used as part of a oneOf declaration, where it is
+      used to indicate, that the data can also be null.
+    class_uri: jsonschema:NullSchema
+    is_a: DataSchema
+    slot_usage:
+      type:
+        any_of:
+          - range: string
+            equals_string_in:
+              - "null"
+    annotations:
+      spec_description: >-
+        Metadata describing data of type `null`. This subclass is indicated by the value `null` assigned to `type` in
+        `DataSchema` instances. This Subclass describes only one acceptable value, namely `null`. It is important to note
+        that `null` does not mean the absence of a value. It is analogous to `null` in JavaScript, `None` in Python, `null`
+        in Java and `nil` in Ruby programming languages. It can be used as part of a `oneOf` declaration, where it is
+        used to indicate, that the data can also be `null`.
+    extra_slots:
+      allowed: true

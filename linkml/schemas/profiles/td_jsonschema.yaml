@@ -1,0 +1,56 @@
+id: https://www.w3.org/ns/wot-next/td-schema
+name: td_jsonschema
+description: >-
+  JSON validation profile of the Thing Description schema. It imports the Thing Description schema and narrows
+  the parts that JSON Schema can check but the vocabulary does not define, such as the shape of the @context
+  Array. Only the JSON Schema is generated from it.
+version: "td-next-2026-12-14T17:50:07Z"
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  td: https://www.w3.org/ns/wot-next/td-ontology#
+
+default_prefix: td
+default_range: string
+
+imports:
+  - linkml:types
+  - ../td
+
+classes:
+  ContextMap:
+    description: >-
+      A Map in the @context Array whose values are strings, such as prefix declarations or a default language.
+    extra_slots:
+      range_expression:
+        range: string
+        required: true
+
+  RootForm:
+    is_a: Form
+    description: A form of the Thing itself, which has no default operation type.
+    slot_usage:
+      op:
+        required: true
+
+  JsonThing:
+    is_a: Thing
+    tree_root: true
+    description: A Thing as a JSON document, with the @context Array narrowed to URIs and string-valued Maps.
+    slot_usage:
+      forms:
+        range: RootForm
+      schemaDefinitions:
+        minimum_cardinality: 1
+      atContext:
+        exactly_one_of:
+          - range: ThingContextUri
+          - multivalued: true
+            minimum_cardinality: 1
+            any_of:
+              - range: uri
+              - range: ContextMap
+                inlined: true
+            # LinkML cannot fix the first Array item, so an annotation names it.
+            annotations:
+              jsonschema_prefix_members: ["https://www.w3.org/ns/wot-next/td"]

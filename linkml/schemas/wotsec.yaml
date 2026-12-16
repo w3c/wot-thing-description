@@ -1,0 +1,512 @@
+id: https://www.w3.org/ns/wot-next/security-ontology
+name: wotsec
+title: WoT Security
+description: >-
+  Vocabulary for the security schemes of the W3C Web of Things.
+version: "td-next"
+license: http://purl.org/NET/rdflicense/cc-by4.0
+created_by: mailto:mahda.noura@siemens.com
+created_on: "2026-12-15T00:00:00Z"
+last_updated_on: "2026-12-15T00:00:00Z"
+see_also:
+  - https://www.w3.org/TR/wot-thing-description-2.0/
+  - https://www.w3.org/TR/wot-thing-description-2.0/#sec-security-vocabulary-definition
+annotations:
+  dcterms:publisher:
+    value:
+      "@type": schemaorg:Organization
+      schemaorg:name: W3C Web of Things Working Group
+      schemaorg:url: https://www.w3.org/WoT/WG/
+
+prefixes:
+  wotsec: https://www.w3.org/ns/wot-next/security-ontology#
+  linkml: https://w3id.org/linkml/
+  dcterms: http://purl.org/dc/terms/
+default_prefix: wotsec
+imports:
+  - linkml:types
+  - td
+
+enums:
+  SecuritySchemeList:
+    description: Identification of the security mechanism being configured.
+    permissible_values:
+      nosec:
+        description: No authentication or other security mechanism is required.
+        meaning: wotsec:NoSecurityScheme
+      combo:
+        description: A combination of named security schemes using oneOf or allOf.
+        meaning: wotsec:ComboSecurityScheme
+      basic:
+        description: HTTP Basic authentication using a username and password.
+        meaning: wotsec:BasicSecurityScheme
+      digest:
+        description: HTTP Digest Access Authentication.
+        meaning: wotsec:DigestSecurityScheme
+      bearer:
+        description: Bearer token authentication independent of OAuth 2.0.
+        meaning: wotsec:BearerSecurityScheme
+      psk:
+        description: Pre-shared key authentication, for example TLS-PSK.
+        meaning: wotsec:PSKSecurityScheme
+      oauth2:
+        description: OAuth 2.0 authentication.
+        meaning: wotsec:OAuth2SecurityScheme
+      apikey:
+        description: API key authentication using an opaque access token.
+        meaning: wotsec:APIKeySecurityScheme
+      auto:
+        description: Security parameters are negotiated by the underlying protocol at runtime.
+        meaning: wotsec:AutoSecurityScheme
+  SecurityLocationType:
+    description: Specifies the location where security authentication information should be provided
+    permissible_values:
+      header:
+        description: The parameter will be given in a header provided by the protocol
+      query:
+        description: The parameter will be appended to the URI as a query parameter
+      body:
+        description: The parameter will be provided in the body of the request payload
+      cookie:
+        description: The parameter is stored in a cookie
+      uri:
+        description: The parameter is embedded in the URI itself using a URI template variable
+      auto:
+        description: The location is determined as part of the protocol, or negotiated
+  QoPType:
+    description: Quality of protection options for digest security
+    permissible_values:
+      auth:
+        description: Authentication only
+      auth-int:
+        description: Authentication with integrity protection
+slots:
+  scheme:
+    description: Identification of the security mechanism being configured.
+    required: true
+    slot_uri: wotsec:scheme
+    implements:
+      - owl:ObjectProperty
+    any_of:
+      - range: SecuritySchemeList
+      # A scheme of a TD Context Extension, written as a prefixed term. Known limits: nothing checks that the
+      # @context defines the prefix, and an extension term without a prefix is refused by the JSON Schema.
+      - range: string
+        pattern: ".+:.*"
+  alg:
+    description: Encoding, encryption, or digest algorithm (e.g., ES256, ES512-256).
+    slot_uri: wotsec:alg
+    domain: BearerSecurityScheme
+    annotations:
+      spec_description: >-
+        Encoding, encryption, or digest algorithm.
+    range: string
+    examples:
+      - value: ES256
+      - value: ES512-256
+  flow:
+    description: Authorization flow.
+    slot_uri: wotsec:flow
+    domain: OAuth2SecurityScheme
+    range: string
+    examples:
+      - value: code
+      - value: client
+  identity:
+    description: Identifier providing information which can be used for selection or confirmation.
+    slot_uri: wotsec:identity
+    domain: PSKSecurityScheme
+    range: string
+  in:
+    description: Specifies the location of security authentication information.
+    slot_uri: wotsec:in
+    range: SecurityLocationType
+    comments:
+      - Default value should be provided by implementations
+      - >-
+        The API Key security scheme maps the JSON member `in` to `wotsec:apikeyIn`, while Basic, Digest, and Bearer schemes map it to `wotsec:in`.
+  "@name":
+    description: >-
+      Name for query, header, cookie, or uri parameters. When used with body location, must be a JSON pointer.
+    alias: name
+    slot_uri: wotsec:name
+    annotations:
+      spec_description: >-
+        Name for query, header, cookie, or uri parameters.
+    range: string
+  qop:
+    description: Quality of protection.
+    slot_uri: wotsec:qop
+    domain: DigestSecurityScheme
+    range: QoPType
+    comments:
+      - This feature is at risk.
+  scopes:
+    description: >-
+      Set of authorization scope identifiers provided as an array. These are provided in tokens returned by an
+      authorization server and associated with forms in order to identify what resources a client may access and how.
+    slot_uri: wotsec:scopes
+    range: string
+    annotations:
+      spec_description: >-
+        Set of authorization scope identifiers provided as an array.
+        These are provided in tokens returned by an authorization server and associated with forms in order to identify what resources
+        a client may access and how. The values associated with a form SHOULD be chosen from those defined in an `OAuth2SecurityScheme` active on that form.
+    any_of:
+      - range: string
+      - range: string
+        multivalued: true
+    comments:
+      - This feature is at risk.
+  proxy:
+    description: >-
+      URI of the proxy server this security configuration provides access to. If not given, the corresponding
+      security configuration is for the endpoint.
+    slot_uri: wotsec:proxy
+    domain: SecurityScheme
+    range: uri
+    comments:
+      - This feature is at risk.
+  authorization:
+    description: URI of the authorization server.
+    slot_uri: wotsec:authorization
+    range: uri
+  refresh:
+    description: URI of the refresh server.
+    slot_uri: wotsec:refresh
+    domain: OAuth2SecurityScheme
+    range: uri
+  token:
+    description: URI of the token server.
+    slot_uri: wotsec:token
+    domain: OAuth2SecurityScheme
+    range: uri
+  security_oneOf:
+    description: >-
+      Array of two or more strings identifying other named security scheme definitions, any one of which, when satisfied, will allow access. Only one may be chosen for use.
+    alias: oneOf
+    slot_uri: wotsec:oneOf
+    domain: ComboSecurityScheme
+    comments:
+      - >-
+        In a Combo security scheme, `oneOf` maps to `wotsec:oneOf` rather than the distinct `jsonschema:oneOf` term.
+    range: string
+    multivalued: true
+    minimum_cardinality: 2
+  security_allOf:
+    description: >-
+      Array of two or more strings identifying other named security scheme definitions, all of which must be
+      satisfied for access.
+    alias: allOf
+    slot_uri: wotsec:allOf
+    domain: ComboSecurityScheme
+    range: string
+    multivalued: true
+    minimum_cardinality: 2
+classes:
+  SecurityScheme:
+    description: >-
+      Metadata describing the configuration of a security mechanism. The value assigned to the name scheme MUST be defined
+      within a Vocabulary included in the Thing Description. For all security schemes, any keys, passwords, or other
+      sensitive information directly providing access MUST NOT be stored in the TD and should instead be shared and
+      stored out-of-band via other mechanisms.
+    class_uri: wotsec:SecurityScheme
+    annotations:
+      jsonschema_oneof_dispatch:
+        value:
+          discriminator: scheme
+          include_unknown: true
+    extra_slots:
+      allowed: true
+    attributes:
+      security_scheme_key:
+        identifier: true
+        range: string
+        description: Name of the security scheme definition.
+        annotations:
+          spec_exclude: true
+    slots:
+      - atType
+      - description
+      - descriptions
+      - proxy
+      - scheme
+  NoSecurityScheme:
+    description: >-
+      A security configuration indicating there is no authentication or other mechanism required to access the resource.
+    class_uri: wotsec:NoSecurityScheme
+    is_a: SecurityScheme
+    annotations:
+      spec_description: >-
+        A security configuration identified by the [=Vocabulary Term=] `nosec` (i.e., `"scheme": "nosec"`), indicating there is no authentication or other mechanism required to access the resource.
+    extra_slots:
+      allowed: true
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - nosec
+  AutoSecurityScheme:
+    description: >-
+      An automatic authentication security configuration identified by the term auto. This scheme indicates that the security
+      parameters are going to be negotiated by the underlying protocols at runtime.
+    class_uri: wotsec:AutoSecurityScheme
+    is_a: SecurityScheme
+    none_of:
+      - slot_conditions:
+          "@name":
+            required: true
+    annotations:
+      spec_description: >-
+        An automatic authentication security configuration identified by the term `auto` (i.e., `"scheme": "auto"`). This scheme indicates that the security parameters are going to be negotiated by the underlying protocols at runtime, subject to the respective specifications for the protocol (e.g. [[RFC7617]] for Basic Authentication when using HTTP).
+    extra_slots:
+      allowed: true
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - auto
+  ComboSecurityScheme:
+    description: >-
+      A combination of other security schemes. Exactly one of either oneOf or allOf vocabulary terms MUST be included.
+    class_uri: wotsec:ComboSecurityScheme
+    is_a: SecurityScheme
+    exactly_one_of:
+      - slot_conditions:
+          security_oneOf:
+            required: true
+      - slot_conditions:
+          security_allOf:
+            required: true
+    extra_slots:
+      allowed: true
+    slots:
+      - security_oneOf
+      - security_allOf
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - combo
+  BasicSecurityScheme:
+    description: >-
+      Basic Authentication security configuration using an unencrypted username and password.
+    class_uri: wotsec:BasicSecurityScheme
+    is_a: SecurityScheme
+    annotations:
+      spec_description: >-
+        Basic Authentication [[RFC7617]] security configuration identified by the [=Vocabulary Term=] `basic` (i.e., `"scheme": "basic"`), using an unencrypted username and password.
+    extra_slots:
+      allowed: true
+    slots:
+      - "@name"
+      - in
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - basic
+      in:
+        none_of:
+          - equals_string: uri
+        annotations:
+          spec_default: true
+          spec_type_values:
+            value:
+              mode: one_of
+              values:
+                - header
+                - query
+                - body
+                - cookie
+                - auto
+  DigestSecurityScheme:
+    description: >-
+      Digest Access Authentication security configuration. This scheme is similar to basic authentication but with
+      added features to avoid man-in-the-middle attacks.
+    class_uri: wotsec:DigestSecurityScheme
+    is_a: SecurityScheme
+    annotations:
+      spec_description: >-
+        Digest Access Authentication [[RFC7616]] security configuration identified by the [=Vocabulary Term=] `digest` (i.e., `"scheme": "digest"`).
+        This scheme is similar to basic authentication but with added features to avoid man-in-the-middle attacks.
+    extra_slots:
+      allowed: true
+    slots:
+      - "@name"
+      - in
+      - qop
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - digest
+      in:
+        none_of:
+          - equals_string: uri
+        annotations:
+          spec_default: true
+          spec_type_values:
+            value:
+              mode: one_of
+              values:
+                - header
+                - query
+                - body
+                - cookie
+                - auto
+      qop:
+        annotations:
+          spec_default: true
+          spec_type_values:
+            value:
+              mode: one_of
+              values:
+                - auth
+                - auth-int
+  APIKeySecurityScheme:
+    description: >-
+      API key authentication security configuration identified by the term apikey. This scheme is to be used when the
+      access token is opaque, for example when a key in an unknown or proprietary format is provided by a cloud service provider.
+    class_uri: wotsec:APIKeySecurityScheme
+    is_a: SecurityScheme
+    annotations:
+      spec_description: >-
+        API key authentication security configuration identified by the [=Vocabulary Term=] `apikey` (i.e., `"scheme": "apikey"`).
+        This scheme is to be used when the access token is opaque, for example when a key in an unknown or proprietary format is provided by a cloud service provider.
+        In this case the key may not be using a standard token format.
+        This scheme indicates that the key provided by the service provider needs to be supplied as part of service requests using the mechanism indicated by the `in` field.
+    extra_slots:
+      allowed: true
+    slots:
+      - "@name"
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - apikey
+    attributes:
+      apikeyIn:
+        alias: in
+        description: Specifies the location of security authentication information.
+        slot_uri: wotsec:apikeyIn
+        domain: APIKeySecurityScheme
+        range: SecurityLocationType
+        annotations:
+          spec_default: true
+          spec_type_values:
+            value:
+              mode: one_of
+              values:
+                - header
+                - query
+                - body
+                - cookie
+                - uri
+                - auto
+  BearerSecurityScheme:
+    description: >-
+      Bearer Token security configuration for situations where bearer tokens are used independently of OAuth2.
+    class_uri: wotsec:BearerSecurityScheme
+    is_a: SecurityScheme
+    extra_slots:
+      allowed: true
+    slots:
+      - authorization
+      - "@name"
+      - in
+      - alg
+    attributes:
+      format:
+        description: Specifies format of security authentication information.
+        slot_uri: wotsec:format
+        domain: BearerSecurityScheme
+        range: string
+        examples:
+          - value: jwt
+          - value: cwt
+          - value: jwe
+          - value: jws
+        annotations:
+          spec_default: true
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - bearer
+      in:
+        none_of:
+          - equals_string: uri
+        annotations:
+          spec_default: true
+          spec_type_values:
+            value:
+              mode: one_of
+              values:
+                - header
+                - query
+                - body
+                - cookie
+                - auto
+      alg:
+        annotations:
+          spec_default: true
+  PSKSecurityScheme:
+    description: >-
+      Pre-shared key authentication security configuration. This is meant to identify that a standard is used for
+      pre-shared keys such as TLS-PSK.
+    class_uri: wotsec:PSKSecurityScheme
+    is_a: SecurityScheme
+    annotations:
+      spec_description: >-
+        Pre-shared key authentication security configuration identified by the [=Vocabulary Term=] `psk` (i.e., `"scheme": "psk"`).
+        This is meant to identify that a standard is used for pre-shared keys such as TLS-PSK [[RFC4279]],
+        and that the ciphersuite used for keys will be established during protocol negotiation.
+    extra_slots:
+      allowed: true
+    slots:
+      - identity
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - psk
+  OAuth2SecurityScheme:
+    description: >-
+      OAuth 2.0 authentication security configuration for systems conformant with RFC6749 and RFC8252.
+    class_uri: wotsec:OAuth2SecurityScheme
+    is_a: SecurityScheme
+    annotations:
+      spec_description: >-
+        OAuth 2.0 authentication security configuration for systems conformant with [[RFC6749]] and [[RFC8252]],
+        identified by the [=Vocabulary Term=] `oauth2` (i.e., `"scheme": "oauth2"`).
+    extra_slots:
+      allowed: true
+    slots:
+      - authorization
+      - token
+      - refresh
+      - scopes
+      - flow
+    slot_usage:
+      scheme:
+        any_of:
+          - range: string
+            equals_string_in:
+              - oauth2
+      scopes:
+        exactly_one_of:
+          - range: string
+          - range: string
+            multivalued: true
+            minimum_cardinality: 1
+      flow:
+        required: true

@@ -1,0 +1,59 @@
+name: Generate resources from LinkML
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "linkml/**"
+      - "testing/inputs/extra-asserts.html"
+      - "validation/tm-json-schema-validation.json"
+      - ".github/workflows/linkml.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Generate the TD resources
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install Graphviz (draws the class diagrams)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
+
+      - name: Generate the resources
+        run: |
+          uv run --project linkml wot-toolchain generate-wot-resources --config linkml/wot-toolchain.yaml
+
+      - name: Validate the examples against the generated JSON Schema
+        run: |
+          uv run --project linkml wot-toolchain validate-snippets --snippets linkml/snippets \
+            --td-schema linkml/gens/jsonschema/jsonschema.json \
+            --tm-schema validation/tm-json-schema-validation.json
+
+      - name: Check the generated resources
+        run: |
+          for f in \
+            index.html \
+            jsonschema/jsonschema.json \
+            jsonldcontext/context.jsonld \
+            shacl/shapes.shacl.ttl \
+            owl/td.ttl \
+            owl/hctl.ttl \
+            owl/jsonschema.ttl \
+            owl/wotsec.ttl \
+            assertions/assertions.csv \
+            static/visualization/td.svg; do
+            test -s "linkml/gens/$f" || { echo "missing or empty: linkml/gens/$f"; exit 1; }
+          done
+
+      - name: Upload the generated resources
+        uses: actions/upload-artifact@v7
+        with:
+          name: td-resources
+          path: linkml/gens/
+          if-no-files-found: error

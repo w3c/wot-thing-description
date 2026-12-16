@@ -1,0 +1,551 @@
+id: https://www.w3.org/ns/wot-next/hypermedia-ontology
+name: hctl
+title: Hypermedia Controls
+description: >-
+  Vocabulary for hypermedia controls, in particular links and forms, in the W3C Web of Things.
+version: "td-next"
+license: http://purl.org/NET/rdflicense/cc-by4.0
+created_by: mailto:mahda.noura@siemens.com
+created_on: "2026-12-15T00:00:00Z"
+last_updated_on: "2026-12-15T00:00:00Z"
+see_also:
+  - https://www.w3.org/TR/wot-thing-description-2.0/
+  - https://www.w3.org/TR/wot-thing-description-2.0/#sec-hypermedia-vocabulary-definition
+annotations:
+  dcterms:publisher:
+    value:
+      "@type": schemaorg:Organization
+      schemaorg:name: W3C Web of Things Working Group
+      schemaorg:url: https://www.w3.org/WoT/WG/
+
+prefixes:
+  dcterms: http://purl.org/dc/terms/
+  hctl: https://www.w3.org/ns/wot-next/hypermedia-ontology#
+  linkml: https://w3id.org/linkml/
+  td: https://www.w3.org/ns/wot-next/td-ontology#
+  tm: https://www.w3.org/ns/wot-next/tm-ontology#
+default_prefix: hctl
+imports:
+  - linkml:types
+  - jsonschema
+  - wotsec
+
+subsets:
+  property_ops:
+    description: Operation types valid for PropertyAffordance forms.
+  action_ops:
+    description: Operation types valid for ActionAffordance forms.
+  event_ops:
+    description: Operation types valid for EventAffordance forms.
+  root_ops:
+    description: Operation types valid for Thing-level forms.
+
+enums:
+  LinkRelationType:
+    description: >-
+      Best practice relation type values recommended for use within WoT Thing Description or Thing Model instances.
+    permissible_values:
+      icon:
+        description: Imports an icon associated to the Thing (e.g., for UI purposes).
+        comments:
+          - "Occurrence - 0..*"
+          - "Source - IANA Link Relation"
+      service-doc:
+        description: Relation to a resource that provide (human-readable) documentation or descriptions.
+        comments:
+          - "Occurrence - 0..*"
+          - "Source - IANA Link Relation"
+      alternate:
+        description: Points to an alternative representation of the Thing, for example RDF/Turtle or an HTML document.
+        comments:
+          - "Occurrence - 0..*"
+          - "Source - IANA Link Relation"
+      type:
+        description: Indicates that the Thing is an instance of the target resource, such as a Thing Model.
+        comments:
+          - "Occurrence - 0..1"
+          - "Source - IANA Link Relation"
+      tm:extends:
+        description: Extends an existing definition of the target resource such as a Thing Model. Only applicable for Thing Model definitions.
+        comments:
+          - "Occurrence - 0..1"
+          - "Source - W3C WoT Thing Model"
+      tm:submodel:
+        description: Used to compose one or multiple Thing Models. Only applicable for Thing Model definitions.
+        comments:
+          - "Occurrence - 0..*"
+          - "Source - W3C WoT Thing Model"
+      manifest:
+        description: Point to the web app manifest of a web application which provides, e.g., a user interface with which a user can interact with the Thing (also see [APPMANIFEST]).
+        comments:
+          - "Occurrence - 0..*"
+          - "Source - IANA Link Relation"
+      proxy-to:
+        description: Target resource provides the address of a proxy. Additional security metadata can be provided using the proxy field in a SecurityScheme.
+        comments:
+          - "Occurrence - 0..*"
+          - "Source - W3C WoT Security and WoT Binding Template"
+      collection:
+        description: Points to a collection of Things.
+        comments:
+          - "Occurrence - 0..1"
+          - "Source - IANA Link Relation"
+      item:
+        description: Points to a Thing that is a member of the current Thing's collection.
+        comments:
+          - "Occurrence - 0..*"
+          - "Source - IANA Link Relation"
+      predecessor-version:
+        description: Points to a previous Thing Description or Thing Model version.
+        comments:
+          - "Occurrence - 0..1"
+          - "Source - IANA Link Relation"
+      controlledBy:
+        description: Refers to a Thing that controls the context Thing.
+        comments:
+          - "Occurrence - 0..*"
+          - "Source - W3C Thing Description"
+  SubprotocolList:
+    permissible_values:
+      longpoll:
+        description: Long polling subprotocol.
+      websub:
+        description: WebSub subprotocol.
+      sse:
+        description: Server-Sent Events subprotocol.
+  OperationType:
+    description: >-
+      Well-known operation types for WoT interaction model. The list of possible operation types of a form is fixed.
+      As of this version of the specification, it only includes the well-known types necessary to implement the WoT
+      interaction model.
+    enum_uri: td:OperationType
+    annotations:
+      rdfs:subClassOf:
+        value: http://schema.org/Enumeration
+    comments:
+      - "Consumer to Thing applies for messages sent by the Consumer to the Thing"
+      - "Thing to Consumer applies for messages sent by the Thing to the Consumer"
+      - "No correlation implies no payload is required or expected"
+    permissible_values:
+      readproperty:
+        meaning: td:readProperty
+        in_subset:
+          - property_ops
+        description: Identifies the read operation on Property Affordances to retrieve the corresponding data.
+        comments:
+          - Thing to Consumer - All fields in the Property Affordance without "writeOnly":true
+          - Consumer to Thing - No correlation
+      writeproperty:
+        meaning: td:writeProperty
+        in_subset:
+          - property_ops
+        description: Identifies the write operation on Property Affordances to update the corresponding data.
+        comments:
+          - Consumer to Thing - All fields in the Property Affordance without "readOnly":true
+          - Thing to Consumer - No correlation, additionalResponses can be used in the form level
+      observeproperty:
+        meaning: td:observeProperty
+        in_subset:
+          - property_ops
+        description: >-
+          Identifies the observe operation on Property Affordances to be notified with the new data when the
+          Property is updated.
+        comments:
+          - Thing to Consumer - All fields in the Property Affordance without "writeOnly":true
+          - Consumer to Thing - No correlation
+      unobserveproperty:
+        meaning: td:unobserveProperty
+        in_subset:
+          - property_ops
+        description: Identifies the unobserve operation on Property Affordances to stop the corresponding notifications.
+        comments:
+          - No payload correlation in either direction
+      invokeaction:
+        meaning: td:invokeAction
+        in_subset:
+          - action_ops
+        description: Identifies the invoke operation on Action Affordances to perform the corresponding action.
+        comments:
+          - Consumer to Thing - Value of the input key
+          - Thing to Consumer - Value of the output key
+      queryaction:
+        meaning: td:queryAction
+        in_subset:
+          - action_ops
+        description: Identifies the querying operation on Action Affordances to get the status of the corresponding action.
+        comments:
+          - No correlation, additionalResponses can be used in the form level
+      cancelaction:
+        meaning: td:cancelAction
+        in_subset:
+          - action_ops
+        description: Identifies the cancel operation on Action Affordances to cancel the ongoing corresponding action.
+        comments:
+          - No correlation, additionalResponses can be used in the form level
+      subscribeevent:
+        meaning: td:subscribeEvent
+        in_subset:
+          - event_ops
+        description: >-
+          Identifies the subscribe operation on Event Affordances to be notified by the Thing when the event occurs.
+        comments:
+          - Consumer to Thing - Value of the subscription key with all fields without "readOnly":true
+          - Thing to Consumer - Value of the subscription key with all fields without "writeOnly":true
+      unsubscribeevent:
+        meaning: td:unsubscribeEvent
+        in_subset:
+          - event_ops
+        description: Identifies the unsubscribe operation on Event Affordances to stop the corresponding notifications.
+        comments:
+          - Consumer to Thing - Value of the subscription key with all fields without "readOnly":true
+          - Thing to Consumer - Value of the subscription key with all fields without "writeOnly":true
+      readallproperties:
+        meaning: td:readAllProperties
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the readallproperties operation on a Thing to retrieve the data of all Properties in a
+          single interaction.
+      writeallproperties:
+        meaning: td:writeAllProperties
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the writeallproperties operation on a Thing to update the data of all writable Properties
+          in a single interaction.
+      readmultipleproperties:
+        meaning: td:readMultipleProperties
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the readmultipleproperties operation on a Thing to retrieve the data of selected Properties
+          in a single interaction.
+      writemultipleproperties:
+        meaning: td:writeMultipleProperties
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the writemultipleproperties operation on a Thing to update the data of selected writable
+          Properties in a single interaction.
+      observeallproperties:
+        meaning: td:observeAllProperties
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the observeallproperties operation on Properties to be notified with new data when any
+          Property is updated.
+      unobserveallproperties:
+        meaning: td:unobserveAllProperties
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the unobserveallproperties operation on Properties to stop notifications from all Properties
+          in a single interaction.
+      queryallactions:
+        meaning: td:queryAllActions
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the queryallactions operation on a Thing to get the status of all Actions in a single interaction.
+      subscribeallevents:
+        meaning: td:subscribeAllEvents
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the subscribeallevents operation on Events to subscribe to notifications from all Events in
+          a single interaction.
+      unsubscribeallevents:
+        meaning: td:unsubscribeAllEvents
+        in_subset:
+          - root_ops
+        description: >-
+          Identifies the unsubscribeallevents operation on Events to unsubscribe from notifications from all Events
+          in a single interaction.
+
+slots:
+  op:
+    description: >-
+      Indicates the operation type (e.g., readproperty, writeproperty, observeproperty, etc.)
+    slot_uri: hctl:hasOperationType
+    domain: Form
+    range: OperationType
+    implements:
+      - owl:ObjectProperty
+    annotations:
+      spec_description: >-
+        Indicates the semantic intention of performing the operation(s) described by the form. For example, the Property interaction allows get and set operations. The protocol binding may contain a form for the get operation and a different form for the set operation. The op attribute indicates which form is for which and allows the client to select the correct form for the operation required. op can be assigned one or more interaction verb(s) each representing a semantic intention of an operation.
+    exactly_one_of:
+      - range: OperationType
+      - range: OperationType
+        multivalued: true
+        minimum_cardinality: 1
+  href:
+    description: Target URI of a submission target of a Form. See the note on URI/IRI.
+    slot_uri: hctl:hasTarget
+    range: uri
+    required: true
+  contentCoding:
+    description: >-
+      Content coding values indicate an encoding transformation that has been or can be applied to a representation. Content codings are primarily used to allow a representation to be compressed or otherwise usefully transformed without losing the identity of its underlying media type and without loss of information. Examples of content coding include "gzip", "deflate", etc.
+    slot_uri: hctl:forContentCoding
+    domain: Form
+    range: string
+  contentType:
+    description: >-
+      Assign a content type based on a media type (e.g., text/plain) and potential parameters
+      (e.g., charset=utf-8) for the media type [RFC2046].
+    slot_uri: hctl:forContentType
+    annotations:
+      spec_description: >-
+        Assign a content type based on a media type (e.g., `text/plain`) and potential parameters (e.g., `charset=utf-8`) for the media type [[RFC2046]].
+    range: string
+  response:
+    description: >-
+      This optional term can be used if, e.g., the output communication metadata differ from input metadata (e.g., output contentType differ from the input contentType). The response name contains metadata that is only valid for the primary response messages.
+    slot_uri: hctl:returns
+    domain: Form
+    range: ExpectedResponse
+    inlined: true
+  additionalResponses:
+    description: >-
+      This optional term can be used if additional expected responses are possible, e.g., for error reporting. Each additional response needs to be distinguished from others in some way (for example, by specifying a protocol-specific error code), and may also have its own data schema.
+    slot_uri: hctl:additionalReturns
+    domain: Form
+    multivalued: true
+    range: AdditionalExpectedResponse
+    inlined_as_list: true
+  subprotocol:
+    description: >-
+      Indicates the exact protocol that should be used for additional notifications.
+    slot_uri: hctl:forSubProtocol
+    domain: Form
+    annotations:
+      spec_description: >-
+        Indicates the exact mechanism by which an interaction will be accomplished for a given protocol when there are multiple options. For example, for HTTP and Events, it indicates which of several available mechanisms should be used for asynchronous notifications such as long polling (`longpoll`), WebSub [[websub]] (`websub`), Server-Sent Events (`sse`) [[html]] (also known as EventSource). Please note that there is no restriction on the subprotocol selection and other mechanisms can also be announced by this subprotocol term.
+    range: SubprotocolList
+    examples:
+      - value: longpoll
+      - value: websub
+      - value: sse
+
+classes:
+  Link:
+    description: >-
+      A link can be viewed as a statement of the form
+      "**_link context_** has a **_relation type_** resource at **_link target_**",
+      where the optional **_target attributes_** may further describe the resource.
+    class_uri: hctl:Link
+    rules:
+      - preconditions:
+          slot_conditions:
+            sizes:
+              required: true
+        postconditions:
+          slot_conditions:
+            rel:
+              equals_string: "icon"
+              required: true
+    none_of:
+      - slot_conditions:
+          rel:
+            equals_string: "tm:extends"
+    annotations:
+      spec_description: >-
+        A link can be viewed as a statement of the form **"link context** has a **relation type** resource at **link target**", where the optional **target attributes** may further describe the resource.
+    extra_slots:
+      allowed: true
+    attributes:
+      href:
+        description: Target URI of a link.
+        slot_uri: hctl:hasTarget
+        range: uri
+        required: true
+      type:
+        description: >-
+          Target attribute providing a hint indicating what the media type [RFC2046] of the result of
+          dereferencing the link should be.
+        annotations:
+          spec_description: >-
+            Target attribute providing a hint indicating what the media type [[RFC2046]] of the result of dereferencing the link should be.
+        slot_uri: hctl:hintsAtMediaType
+        domain: Link
+        range: string
+      rel:
+        description: A link relation type identifies the semantics of a link.
+        slot_uri: hctl:hasRelationType
+        domain: Link
+        range: string
+        comments:
+          - Recommended to use IANA Link Relations when possible
+      anchor:
+        description: >-
+          Overrides the link context (by default the Thing itself identified by its id) with the given URI or IRI.
+        slot_uri: hctl:hasAnchor
+        domain: Link
+        range: uri
+      sizes:
+        description: >-
+          Target attribute that specifies one or more sizes for the referenced icon. Only applicable for relation
+          type "icon". The value pattern follows {Height}x{Width} (e.g., "16x16", "16x16 32x32").
+        slot_uri: hctl:hasSizes
+        domain: Link
+        range: string
+        pattern: "^(\\d+x\\d+)(\\s+\\d+x\\d+)*$"
+      hreflang:
+        description: >-
+          The hreflang attribute specifies the language of a linked document. The value of this must be a valid
+          language tag [BCP47].
+        annotations:
+          spec_description: >-
+            The hreflang attribute specifies the language of a linked document. The value of this must be a valid language tag [[BCP47]].
+        slot_uri: hctl:hasHreflang
+        domain: Link
+        range: string
+        exactly_one_of:
+          - range: string
+            pattern: "^(((([A-Za-z]{2,3}(-([A-Za-z]{3}(-[A-Za-z]{3}){0,2}))?)|[A-Za-z]{4}|[A-Za-z]{5,8})(-([A-Za-z]{4}))?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(-([0-9A-WY-Za-wy-z](-[A-Za-z0-9]{2,8})+))*(-(x(-[A-Za-z0-9]{1,8})+))?)|(x(-[A-Za-z0-9]{1,8})+)|((en-GB-oed|i-ami|i-bnn|i-default|i-enochian|i-hak|i-klingon|i-lux|i-mingo|i-navajo|i-pwn|i-tao|i-tay|i-tsu|sgn-BE-FR|sgn-BE-NL|sgn-CH-DE)|(art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|zh-min|zh-min-nan|zh-xiang)))$"
+          - range: string
+            multivalued: true
+            minimum_cardinality: 1
+            pattern: "^(((([A-Za-z]{2,3}(-([A-Za-z]{3}(-[A-Za-z]{3}){0,2}))?)|[A-Za-z]{4}|[A-Za-z]{5,8})(-([A-Za-z]{4}))?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(-([0-9A-WY-Za-wy-z](-[A-Za-z0-9]{2,8})+))*(-(x(-[A-Za-z0-9]{1,8})+))?)|(x(-[A-Za-z0-9]{1,8})+)|((en-GB-oed|i-ami|i-bnn|i-default|i-enochian|i-hak|i-klingon|i-lux|i-mingo|i-navajo|i-pwn|i-tao|i-tay|i-tsu|sgn-BE-FR|sgn-BE-NL|sgn-CH-DE)|(art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|zh-min|zh-min-nan|zh-xiang)))$"
+        comments:
+          - The hreflang attribute is allowed to be a string or array in this version of the spec
+    slot_usage:
+      href:
+        required: true
+        annotations:
+          spec_description: >-
+            [Target URI](#dfn-target-uri) of a link.
+      type:
+        range: string
+      hreflang:
+        exactly_one_of:
+          - range: string
+            pattern: "^(((([A-Za-z]{2,3}(-([A-Za-z]{3}(-[A-Za-z]{3}){0,2}))?)|[A-Za-z]{4}|[A-Za-z]{5,8})(-([A-Za-z]{4}))?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(-([0-9A-WY-Za-wy-z](-[A-Za-z0-9]{2,8})+))*(-(x(-[A-Za-z0-9]{1,8})+))?)|(x(-[A-Za-z0-9]{1,8})+)|((en-GB-oed|i-ami|i-bnn|i-default|i-enochian|i-hak|i-klingon|i-lux|i-mingo|i-navajo|i-pwn|i-tao|i-tay|i-tsu|sgn-BE-FR|sgn-BE-NL|sgn-CH-DE)|(art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|zh-min|zh-min-nan|zh-xiang)))$"
+          - range: string
+            multivalued: true
+            minimum_cardinality: 1
+            pattern: "^(((([A-Za-z]{2,3}(-([A-Za-z]{3}(-[A-Za-z]{3}){0,2}))?)|[A-Za-z]{4}|[A-Za-z]{5,8})(-([A-Za-z]{4}))?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(-([0-9A-WY-Za-wy-z](-[A-Za-z0-9]{2,8})+))*(-(x(-[A-Za-z0-9]{1,8})+))?)|(x(-[A-Za-z0-9]{1,8})+)|((en-GB-oed|i-ami|i-bnn|i-default|i-enochian|i-hak|i-klingon|i-lux|i-mingo|i-navajo|i-pwn|i-tao|i-tay|i-tsu|sgn-BE-FR|sgn-BE-NL|sgn-CH-DE)|(art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|zh-min|zh-min-nan|zh-xiang)))$"
+  Form:
+    description: >-
+      A form hypermedia control that describes how an operation can be performed.
+    class_uri: hctl:Form
+    annotations:
+      jsonschema_enum_subset_partition:
+        value:
+          slot: op
+          enum: OperationType
+      spec_description: >-
+        A form can be viewed as a statement of "To perform an **operation type** operation on **form context**, make a **request method** request to **submission target**" where the optional **form fields** may further describe the required request.
+        In Thing Descriptions, the **form context** is the surrounding Object, such as Properties, Actions, and Events or the Thing itself for meta-interactions.
+    extra_slots:
+      allowed: true
+    slots:
+      - href
+      - contentType
+      - contentCoding
+      - security
+      - scopes
+      - response
+      - additionalResponses
+      - subprotocol
+      - op
+    slot_usage:
+      op:
+        annotations:
+          spec_default: true
+          spec_type_values:
+            value:
+              mode: one_of
+              values:
+                - readproperty
+                - writeproperty
+                - observeproperty
+                - unobserveproperty
+                - invokeaction
+                - queryaction
+                - cancelaction
+                - subscribeevent
+                - unsubscribeevent
+                - readallproperties
+                - writeallproperties
+                - readmultipleproperties
+                - writemultipleproperties
+                - observeallproperties
+                - unobserveallproperties
+                - subscribeallevents
+                - unsubscribeallevents
+                - queryallactions
+        exactly_one_of:
+          - range: string
+          - range: string
+            multivalued: true
+            minimum_cardinality: 1
+      href:
+        required: true
+        range: uri
+        annotations:
+          spec_description: >-
+            [Target URI](#dfn-target-uri) of a submission target of a [Form](#form). See the [note on URI/IRI](#note-uri-iri).
+      subprotocol:
+        range: string
+        annotations:
+          spec_type_values:
+            value:
+              mode: examples
+              values:
+                - longpoll
+                - websub
+                - sse
+      security:
+        exactly_one_of:
+          - range: SecurityScheme
+          - range: SecurityScheme
+            multivalued: true
+            minimum_cardinality: 1
+      scopes:
+        exactly_one_of:
+          - range: string
+          - range: string
+            multivalued: true
+            minimum_cardinality: 1
+  ExpectedResponse:
+    description: Communication metadata describing the expected response message for the primary response.
+    class_uri: hctl:ExpectedResponse
+    extra_slots:
+      allowed: true
+    slots:
+      - contentType
+  AdditionalExpectedResponse:
+    description: Communication metadata describing the expected response message for additional responses.
+    class_uri: hctl:AdditionalExpectedResponse
+    extra_slots:
+      allowed: true
+    attributes:
+      success:
+        description: Signals if an additional response should not be considered an error.
+        annotations:
+          spec_default: true
+        slot_uri: hctl:isSuccess
+        domain: AdditionalExpectedResponse
+        range: boolean
+      schema:
+        description: >-
+          Used to define the output data schema for an additional response if it differs from the default
+          output data schema. Rather than a DataSchema object, the name of a previous definition given in a
+          schemaDefinitions map must be used.
+        annotations:
+          spec_description: >-
+            Used to define the output data schema for an additional response if it differs from the default output data schema. Rather than a `DataSchema` object, the name of a previous definition given in a `schemaDefinitions` map must be used.
+        slot_uri: hctl:hasAdditionalOutputSchema
+        domain: AdditionalExpectedResponse
+        range: DataSchema
+      contentType:
+        description: >-
+          Assign a content type based on a media type (e.g., text/plain) and potential parameters
+          (e.g., charset=utf-8) for the media type [RFC2046].
+        annotations:
+          spec_description: >-
+            Assign a content type based on a media type (e.g., `text/plain`) and potential parameters (e.g., `charset=utf-8`) for the media type [[RFC2046]].
+        slot_uri: hctl:forContentType
+        range: string

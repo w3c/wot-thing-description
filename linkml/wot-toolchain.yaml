@@ -1,0 +1,82 @@
+# wot-toolchain config of the WoT Thing Description.
+# Paths are relative to the directory of this file.
+
+root_schema: schemas/td.yaml
+output_dir: gens
+
+vocabularies:
+  - schema: schemas/td.yaml
+    prefix: td
+    diagram: td.svg
+    ontology: td.ttl
+    context: td-context.jsonld
+  - schema: schemas/hctl.yaml
+    prefix: hctl
+    diagram: hctl.svg
+    ontology: hctl.ttl
+    context: hypermedia-context.jsonld
+  - schema: schemas/wotsec.yaml
+    prefix: wotsec
+    diagram: wotsec.svg
+    ontology: wotsec.ttl
+    context: wot-security-context.jsonld
+  - schema: schemas/jsonschema.yaml
+    prefix: jsonschema
+    diagram: jsonschema.svg
+    ontology: jsonschema.ttl
+    context: json-schema-context.jsonld
+
+generators:
+  jsonschema:
+    top_class: JsonThing
+    schema: schemas/profiles/td_jsonschema.yaml
+  jsonldcontext:
+    keyword_aliases:
+      id: "@id"
+  shacl:
+  owl:
+    metadata_profile: rdfs
+    only_root_schema: true
+    permissible_values: instance
+  linkml:
+  visualization:
+    # The class diagrams name these LinkML ranges as the published TD specification does.
+    range_labels:
+      Any: any type
+      langString: rdf:langString
+      uri: anyURI
+      uriorcurie: anyURI
+      datetime: dateTime
+      NonNegativeInteger: unsignedInt
+      decimal: double
+  spec:
+    template: index.template.html
+    output: gens/index.html
+    # The type column of the vocabulary tables names these LinkML ranges as the published TD specification does.
+    range_labels:
+      Any: any type
+      linkml:Any: any type
+      langString: rdf:langString
+      uri: anyURI
+      uriorcurie: anyURI
+      datetime: dateTime
+      NonNegativeInteger: unsignedInt
+      decimal: double
+    # The "with default" assignment in the vocabulary tables links to this section of the TD specification template.
+    default_values_anchor: sec-default-values
+    sections:
+      - id: sec-core-vocabulary-definition
+        schema: schemas/td.yaml
+      - id: sec-data-schema-vocabulary-definition
+        schema: schemas/jsonschema.yaml
+      - id: sec-security-vocabulary-definition
+        schema: schemas/wotsec.yaml
+      - id: sec-hypermedia-vocabulary-definition
+        schema: schemas/hctl.yaml
+    # Prose of the class sections: <Class>.html after the vocabulary table, <Class>.intro.html before it.
+    prose: spec/sections
+    snippets: snippets
+    glossary: xref/glossary.yaml
+    # Assertions that are tested but are not in the specification. They are added to assertions_csv.
+    extra_asserts: ../testing/inputs/extra-asserts.html
+    assertions_csv: gens/assertions/assertions.csv
