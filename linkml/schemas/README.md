@@ -11,14 +11,13 @@ vocabulary, change a schema here. Do not edit a generated file.
 
 Each vocabulary schema is named after the prefix of its vocabulary.
 
-| File                          | Vocabulary                      | Prefix       | Namespace                                              |
-| ----------------------------- | ------------------------------- | ------------ | ------------------------------------------------------ |
-| `td.yaml`                     | Thing Description               | `td`         | `https://www.w3.org/ns/wot-next/td-ontology#`          |
-| `hctl.yaml`                   | Hypermedia Controls             | `hctl`       | `https://www.w3.org/ns/wot-next/hypermedia-ontology#`  |
-| `wotsec.yaml`                 | WoT Security                    | `wotsec`     | `https://www.w3.org/ns/wot-next/security-ontology#`    |
-| `jsonschema.yaml`             | JSON Schema in RDF              | `jsonschema` | `https://www.w3.org/ns/wot-next/json-schema-ontology#` |
-| `tm.yaml`                     | Thing Model                     | `tm`         | `https://www.w3.org/ns/wot-next/tm-ontology#`          |
-| `profiles/td_jsonschema.yaml` | none, see [Profiles](#profiles) |              |                                                        |
+| File              | Vocabulary          | Prefix       | Namespace                                              |
+| ----------------- | ------------------- | ------------ | ------------------------------------------------------ |
+| `td.yaml`         | Thing Description   | `td`         | `https://www.w3.org/ns/wot-next/td-ontology#`          |
+| `hctl.yaml`       | Hypermedia Controls | `hctl`       | `https://www.w3.org/ns/wot-next/hypermedia-ontology#`  |
+| `wotsec.yaml`     | WoT Security        | `wotsec`     | `https://www.w3.org/ns/wot-next/security-ontology#`    |
+| `jsonschema.yaml` | JSON Schema in RDF  | `jsonschema` | `https://www.w3.org/ns/wot-next/json-schema-ontology#` |
+| `tm.yaml`         | Thing Model         | `tm`         | `https://www.w3.org/ns/wot-next/tm-ontology#`          |
 
 The classes they define:
 
@@ -43,7 +42,7 @@ The resources are written to `linkml/gens/`. The [README of `linkml/`](../README
 | ------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------- |
 | `index.html`                                | The specification, with one table per class           | all four vocabularies                                     |
 | `assertions/assertions.csv`                 | The assertions of the specification                   | the specification and `testing/inputs/extra-asserts.html` |
-| `jsonschema/jsonschema.json`                | JSON Schema that validates a TD                       | `profiles/td_jsonschema.yaml`                             |
+| `jsonschema/jsonschema.json`                | JSON Schema that validates a TD                       | all four vocabularies                                     |
 | `jsonldcontext/context.jsonld`              | JSON-LD context of the TD                             | all four vocabularies                                     |
 | `jsonldcontext/td-context.jsonld`           | JSON-LD context of the Thing Description vocabulary   | `td.yaml`                                                 |
 | `jsonldcontext/hypermedia-context.jsonld`   | JSON-LD context of the Hypermedia Controls vocabulary | `hctl.yaml`                                               |
@@ -86,14 +85,12 @@ contentType:
 
 A class lists its slots under `slots`. A term that only one class has can be defined inside that class under
 `attributes` instead. What holds for a slot in that class only, such as being mandatory there, is
-stated under `slot_usage` (from `profiles/td_jsonschema.yaml`):
+stated under `slot_usage` (from `td.yaml`, shortened):
 
 ```yaml
-RootForm:
-  is_a: Form
-  description: A form of the Thing itself, which has no default operation type.
+Thing:
   slot_usage:
-    op:
+    atContext:
       required: true
 ```
 
@@ -134,18 +131,9 @@ understands.
 The toolchain describes the first eight in
 [WoT Custom Annotations](https://github.com/w3c/wot-thing-description-toolchain/blob/main/docs/guidelines/wot-custom-annotations.md).
 
-## Profiles
-
-A profile imports a vocabulary schema and narrows it for one generator only. It adds no vocabulary terms.
-
-`profiles/td_jsonschema.yaml` is the profile of the JSON Schema (`generators.jsonschema.schema` in
-`../wot-toolchain.yaml`). It states what a JSON document can be checked for but the vocabulary does not define, such as
-the shape of the `@context` array. Only the JSON Schema is generated from it.
-
 ## Versions
 
-Each schema states its version in `version` of its header. The vocabulary schemas say `td-next`. The profile says
-`td-next-<UTC date and time>`, and the generated JSON Schema carries that value. Update it when the profile changes.
+Each schema states its version in `version` of its header: `td-next`.
 
 ## Further reading
 
