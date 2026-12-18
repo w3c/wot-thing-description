@@ -6,8 +6,8 @@
 
 1. **`map` core terms.** A small, format-neutral set of `map` terms covers the ordered read/write pipeline and the operations of user story 3 (numeric) and user story 4 (enum), plus the shared `record` and `coerce` operations. Integration into the TD core context is conditional on the WoT WG accepting the proposal. Until then, `map` remains a working vocabulary with its own prefix.
 2. **Two ways to express math.** Basic mathematical operations can be written either with the limited built-in operations (`mul`, `add`, `reciprocal`, `round`, `clamp`) or with a `formula` placeholder that carries the formula itself and the identifier of its expression language.
-3. **Protocol binding terms stay where they are.** Terms that protocol bindings already define (for example `lorav:multiplier`, `bacv:hasValueMap`, `profv:payloadMapping`) remain in their own contexts. They can be used in combination with `map` terms in the same form.
-4. **Payload bindings live outside the core specification.** The JSON (`jsonv`), octet-stream (`octv`), and CSV (`csvv`, reusing CSVW) vocabularies are defined as payload bindings outside the core TD specification and are candidates for entries in the WoT Binding Registry.
+3. **Protocol bindings and `map` have distinct roles.** Protocol bindings describe protocol-specific concerns such as framing, addressing, wire types, and protocol-defined payload layouts. The format-neutral `map` terms describe value transformations after decoding. Existing binding terms remain available for compatibility; when a binding term has exactly the same semantics as a `map` operation, the binding can align its processing with `map` rather than define a second transformation model. The same effect must not be applied twice.
+4. **Payload bindings describe media-format decoding.** JSON (`jsonv`), octet-stream (`octv`), and CSV (`csvv`, reusing CSVW) bindings interpret and encode the content format, independently of the transport protocol. They live outside the core TD specification and are candidates for entries in the WoT Binding Registry.
 
 **Layering.** The current TD workflow already binds the interaction to a protocol and content type, then validates the resulting value against the DataSchema. The proposal adds two optional decoding stages between content decoding and validation: a payload binding for format-specific interpretation and the format-neutral `map` pipeline.
 
@@ -26,7 +26,7 @@ flowchart LR
   class S3,S4 optional
 ```
 
-Steps 1, 2, and 5 are existing required workflow stages. Steps 3 and 4 are new optional stages and may be skipped independently. For writes, the data transformation runs in the opposite direction, using `map:toWire` and the payload binding's encoder when present.
+Steps 1, 2, and 5 are existing required workflow stages. Steps 3 and 4 are new optional stages and may be skipped independently. For writes, the data transformation runs in the opposite direction, using `map:toWire` and the payload binding's encoder.
 
 **Why the split.** Several operators that looked generic assume one representation of the decoded value:
 
@@ -171,18 +171,20 @@ A missing field, an invalid nested operation, or a failed coercion rejects the m
 }
 ```
 
-### 1.5 Combination with protocol binding terms
+### 1.5 Relationship to protocol binding terms
 
-Protocol bindings keep the terms they already define. `map` is added on top and is not a replacement for them.
+Protocol bindings and payload bindings address different layers. A protocol binding handles protocol-specific framing, addressing, wire types, and any protocol-defined payload layout. A payload binding interprets the content format (for example, JSON structure or CSV rows) after the content-type codec. The `map` pipeline then handles format-neutral value transformations.
+
+Existing protocol-binding terms remain valid in their own contexts for compatibility and for semantics specific to that binding. This does not mean equivalent terms should both be applied. Generic value transformations should use `map` rather than be duplicated in protocol bindings; in particular, the LoRaWAN binding should not define `lorav:multiplier`, since `map:mul` already expresses that operation. Other overlapping binding terms may align with `map` where needed for compatibility, subject to coordination with their authors.
 
 | Binding | Existing terms (stay in the binding) | Relation to `map` |
 |---|---|---|
-| LoRaWAN (`lorav`) | `multiplier`, `divisor`, `offset`, `polynomial`, `transform`, `enum` | Same intent as `mul`, `add`, `formula`/pipeline, and `enum`. The binding terms remain valid; `map` may be used instead or in addition. |
-| BACnet (`bacv`) | `hasValueMap`, `hasMapEntry`, `hasProtocolVal`, `hasLogicalVal`; `hasDataType` | `hasValueMap` corresponds to `enum`. `hasDataType` is wire-type metadata that is needed before any `map` operation runs. |
-| PROFINET (`profv`) | `enumeratedValue`, `payloadMapping`, `byteOffset`, `byteLength`, `bitOffset`, `type`, `mostSignificantByte` | Protocol-specific layout and typing remain in the binding. Use those terms instead of an equivalent `octv` decoding step; apply `map` after decoding. |
+| LoRaWAN (`lorav`) | Protocol-specific terms; no `multiplier` | Express generic scaling with `map:proc: "mul"` and `map:value`; do not define a duplicate `lorav:multiplier`. |
+| BACnet (`bacv`) | `hasValueMap`, `hasMapEntry`, `hasProtocolVal`, `hasLogicalVal`; `hasDataType` | `hasValueMap` can align with `map` enum semantics. `hasDataType` is wire-type metadata needed before value transformation. |
+| PROFINET (`profv`) | `enumeratedValue`, `payloadMapping`, `byteOffset`, `byteLength`, `bitOffset`, `type`, `mostSignificantByte` | Protocol-specific layout and typing remain binding-defined. Do not repeat an equivalent decode in `octv`; apply `map` to the decoded value where needed. |
 | Modbus (`modv`) | `entity`, `type` | Register addressing and typing stay in the binding. |
 
-Proposed evaluation order on read: the protocol binding selects the message or payload bytes and applies protocol-specific framing; the payload binding decodes the payload into a JSON-like value or scalar; then the `map:fromWire` pipeline runs. On write the order is reversed. Existing protocol terms remain in their namespaces, but an equivalent decoding operation must not be applied twice (see [Open questions](#3-open-questions)).
+Proposed evaluation order on read: the protocol binding selects the message or payload bytes and applies protocol-specific framing; the payload binding decodes the content format into a JSON-like value or scalar; then the `map:fromWire` pipeline runs. On write the order is reversed. A binding-specific term and a `map` operation with the same effect are alternatives, not sequential steps; the binding specification must define how its term aligns with `map` to prevent duplicate application (see [Open questions](#3-open-questions)).
 
 ## 2. Payload Binding Contexts
 
@@ -196,12 +198,12 @@ Namespace `https://www.example.org/wot/payload-binding/json/v1#`. Identified in 
 
 | Operation | Directional purpose | Result |
 |---|---|---|
-| `pick` | Read a value at a JSON Pointer | Selected value |
-| `place` | Write the current value at a JSON Pointer | Structured container |
+| `pick` | Read a value at a JSON Pointer, including an array element | Selected value |
+| `place` | Write the current value at a JSON Pointer, including an array element | Structured container |
 | `wrap` | Add a fixed envelope around the current value | Wrapped object or array |
 | `unwrap` | Remove one known envelope layer | Contained value |
-| `at` | Read one array element | Selected element |
-| `setAt` | Replace one array element | Updated array |
+
+JSON Pointer provides the addressing syntax, including array indexes (for example, `/0`). Therefore, `pick` and `place` cover array-element reads and writes; separate `at` and `setAt` operations are unnecessary. JSON Pointer alone does not define creation of missing containers, which remains part of `place`'s behavior. `wrap` and `unwrap` are higher-level shape operations, not additional pointer syntax.
 
 | Term | Purpose |
 |---|---|
@@ -209,7 +211,6 @@ Namespace `https://www.example.org/wot/payload-binding/json/v1#`. Identified in 
 | `jsonv:onMissing`, `jsonv:default` | Policy and fallback value when the selected member is absent. `error` is the default policy. |
 | `jsonv:createMissing`, `jsonv:targetTemplate` | Control creation of missing containers and the initial container for `place`. |
 | `jsonv:template`, `jsonv:placeholder` | Define the JSON envelope constructed by `wrap` and the placeholder replaced by the current value. |
-| `jsonv:index` | Non-negative array index for `at` and `setAt`. |
 
 ### 2.2 Octet-stream payload binding (`octv`)
 
@@ -296,6 +297,8 @@ The binding returns all decoded data rows. A scalar mapping selects a row explic
 
 State as fetched on 2026-11-11: [WoT Binding Registry](https://w3c.github.io/wot-binding-registry/) editor's draft of 08 October 2026 and [Thing Description 2.0](https://www.w3.org/TR/wot-thing-description-2.0/) First Public Working Draft of 04 November 2025.
 
+The registry owns its entry requirements and submission process. The details below are planning context for preparing these payload bindings, not requirements to duplicate in the TD specification; the TD specification should refer to the registry as the source of truth.
+
 What the registry and the TD 2.0 draft say:
 
 - The registry is a W3C Registry Track document in a pilot phase. Only bindings written by the WoT Working Group are included and they stay in status `Initial`. External submissions open after the pilot.
@@ -338,8 +341,8 @@ Proposed path:
 
 **Protocol binding coexistence**
 
-7. **Precedence.** When a form carries both a binding term (for example `lorav:multiplier`) and a `map` operation with the same effect, which applies, and how is double application avoided?
-8. **Alignment.** Do binding authors (LoRaWAN, BACnet, PROFINET, Modbus) agree with keeping their terms and adding `map` on top, and which terms, if any, should later be deprecated?
+7. **Precedence.** For binding terms that overlap with `map`, how should compatibility be handled without applying the effect twice? For LoRaWAN, avoid the conflict by not defining `lorav:multiplier`; use `map:mul`.
+8. **Alignment.** Which other overlapping terms should binding authors (BACnet, PROFINET, Modbus) retain for compatibility, align with `map`, or deprecate?
 
 **Payload bindings and registry**
 
@@ -347,8 +350,8 @@ Proposed path:
 10. **Byte-decoding overlap.** `octv` owns generic byte-range decoding, while protocol bindings retain terms such as `profv:byteOffset`, `profv:mostSignificantByte`, and `modv:type`. How should protocol-specific terms select or parameterize `octv` decoding, and how should consumers distinguish that from a protocol binding that performs the decoding itself?
 11. **Multi-field payloads.** How does a payload binding describe several independently positioned, differently typed fields (see [issue #1936](https://github.com/w3c/wot-thing-description/issues/1936)), kept distinct from `bitExtract` and `bitCompose`?
 12. **Additional conversions.** Is a future operation needed to reinterpret extracted bits as an IEEE-754 float, or to format an epoch integer as a timestamp string? Neither is covered by user stories 3 and 4.
-13. **Registry requirements.** What are the required sections for media-type bindings, what replaces the IANA URI scheme requirement for payload bindings, which TD versions do the bindings target, and which Exposer implementations can contribute to a test report?
-14. **TD 2.0 content types.** Should the TD 2.0 table of content types that may use a Data Schema be extended with `text/csv` and `application/octet-stream` once the bindings exist?
+13. **Registry requirements.** The Binding Registry should own the entry requirements and submission process, including any payload-binding-specific requirements (such as what replaces IANA URI scheme registration). The TD specification should refer to the registry rather than duplicate this material.
+14. **TD 2.0 content types.** Avoid maintaining a parallel payload-binding list in the TD specification. Register payload bindings for `text/csv` and `application/octet-stream` in the Binding Registry and have TD guidance refer to the registry as the source of truth.
 
 **CSV**
 
@@ -406,8 +409,7 @@ Working context for [section 2.1](#21-json-payload-binding-jsonv). `jsonv:defaul
     "jsonv:createMissing": { "@id": "jsonv:createMissing", "@type": "xsd:boolean" },
     "jsonv:targetTemplate": { "@id": "jsonv:targetTemplate", "@type": "@json" },
     "jsonv:template": { "@id": "jsonv:template", "@type": "@json" },
-    "jsonv:placeholder": { "@id": "jsonv:placeholder", "@type": "xsd:string" },
-    "jsonv:index": { "@id": "jsonv:index", "@type": "xsd:integer" }
+    "jsonv:placeholder": { "@id": "jsonv:placeholder", "@type": "xsd:string" }
   }
 }
 ```
