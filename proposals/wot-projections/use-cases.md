@@ -73,14 +73,15 @@ A site overview plan with its own health readings
 [organizes the two plans](./spec.md#31-organizing-plans) without importing their
 properties.
 
-The overview plan supplies a default publishing interval when the gateway resolves
-a data set through its organizing link. Each data set's plan can set its own
-defaults, and an [explicit property selector](./spec.md#55-observation-requests)
-requests more frequent sampling for a critical reading. A binding-specific override
-can account for different collection capabilities. The gateway can revise the
-requested rates without adding them to the client-facing TDs. For bulk-selected
-properties, a [form template](./spec.md#81-form-templates-for-bulk-selections)
-can put the group and resolved property names in the gateway URI.
+Each data set's plan declares [rule processing](./spec.md#56-apply-rules) and sets
+a default publishing interval in a root rule. An
+[explicit property selector](./spec.md#55-observation-requests) requests more
+frequent sampling for a critical reading. A binding-specific override can account
+for different collection capabilities. The gateway can revise the requested rates
+without adding them to the client-facing TDs. The overview plan also declares rule
+processing. Its root rule with an [address template](./spec.md#81-address-templates)
+puts the group and resolved property names in the gateway URI for every data set it
+organizes, and in a broker topic where the binding defines an address mapping.
 
 The team pins source revisions for the new data sets with source byte digests.
 The gateway checks the pins and serves the new views in preview while production

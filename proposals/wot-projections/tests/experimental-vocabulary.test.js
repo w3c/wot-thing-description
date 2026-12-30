@@ -68,6 +68,13 @@ test("the compact schema accepts TD and TM selector shapes and rejects an object
   assert.equal(
     validate({
       ...plan,
+      properties: { speed: { ...plan.properties.speed, "tm:ref": "./pump.td.json#/properties/speed" } }
+    }),
+    false
+  );
+  assert.equal(
+    validate({
+      ...plan,
       "wot:projects": [{ "wot:sourceName": "pump", href: "./pump.tm.json", type: "application/tm+json" }],
       properties: { speed: { "tm:ref": "./pump.tm.json#/properties/speed" } }
     }),
@@ -105,10 +112,11 @@ test("selection and source-option terms preserve their literal contents", async 
   assert.deepEqual(expanded[namespace + "select"], [{ [namespace + "affordanceKind"]: [{ "@value": "property" }] }]);
 });
 
-test("observation requests and form templates preserve numbers, protocol keys, and template text", async () => {
+test("observation requests, rules, and named blocks preserve numbers, protocol keys, and rule text", async () => {
   const protocol = "https://example.org/bindings/collection";
   const byProtocol = { [protocol]: { samplingInterval: 20 } };
-  const template = { href: "https://example.org/{group}/{affordance}" };
+  const rules = [{ form: { href: "https://example.org/{group}/{affordance}", address: "plant/{thing}/{affordance}" } }];
+  const templates = { fast: { "wot:observe": { samplingInterval: 250 } } };
   const [expanded] = await jsonld.expand(
     {
       ...context,
@@ -117,7 +125,8 @@ test("observation requests and form templates preserve numbers, protocol keys, a
         publishingInterval: 100,
         "wot:byProtocol": byProtocol
       },
-      "wot:projects": [{ "wot:formTemplate": template }]
+      "wot:templates": templates,
+      "wot:projects": [{ "wot:apply": rules }]
     },
     options
   );
@@ -128,15 +137,129 @@ test("observation requests and form templates preserve numbers, protocol keys, a
       [namespace + "byProtocol"]: [{ "@value": byProtocol, "@type": "@json" }]
     }
   ]);
+  assert.deepEqual(expanded[namespace + "templates"], [{ "@value": templates, "@type": "@json" }]);
   assert.deepEqual(expanded[namespace + "projects"], [
-    {
-      "@list": [
-        {
-          [namespace + "formTemplate"]: [{ "@value": template, "@type": "@json" }]
-        }
-      ]
-    }
+    { "@list": [{ [namespace + "apply"]: [{ "@value": rules, "@type": "@json" }] }] }
   ]);
+});
+
+const ruleSource = {
+  "wot:sourceName": "pump",
+  href: "./pump.td.json",
+  type: "application/td+json",
+  "wot:routing": "projection",
+  "wot:selectAll": true
+};
+const rulePlan = {
+  "@type": ["Thing", "wot:projection", "wot:applyRules"],
+  id: "urn:example:view",
+  "wot:scenario": "urn:example:diagnostics",
+  "wot:projects": [ruleSource]
+};
+const addressEffect = { form: { address: "plant/{thing}/{affordance}" } };
+const compilePlan = () => new Ajv({ strict: false, validateFormats: false }).compile(planSchema);
+
+test("each root or source rule input independently requires the declaration", () => {
+  const validate = compilePlan();
+  for (const input of [
+    { "wot:apply": [{ title: "Pump" }] },
+    { "wot:templates": { address: addressEffect } },
+    { "wot:namespace": "plant" },
+    { "wot:thingName": "pump1" },
+    { "wot:projects": [{ ...ruleSource, "wot:apply": [addressEffect] }] }
+  ]) {
+    assert.equal(validate({ ...rulePlan, ...input }), true, JSON.stringify(input));
+    assert.equal(
+      validate({ ...rulePlan, ...input, "@type": ["Thing", "wot:projection"] }),
+      false,
+      JSON.stringify(input)
+    );
+  }
+});
+
+test("the compact schema rejects Form defaults and address variables in TM plans", () => {
+  const validate = compilePlan();
+  const tmPlan = { ...rulePlan, "@type": ["tm:ThingModel", "wot:projection", "wot:applyRules"] };
+  assert.equal(validate({ ...tmPlan, "wot:apply": [{ title: "Pump" }] }), true);
+  for (const input of [
+    { "wot:namespace": "plant" },
+    { "wot:thingName": "pump1" },
+    { "wot:apply": [addressEffect] },
+    { "wot:projects": [{ ...ruleSource, "wot:apply": [addressEffect] }] },
+    { "wot:templates": { address: addressEffect } },
+    { "wot:templates": { address: addressEffect }, "wot:apply": [{ template: "address" }] }
+  ]) {
+    assert.equal(validate({ ...rulePlan, ...input }), true, JSON.stringify(input));
+    assert.equal(validate({ ...tmPlan, ...input }), false, JSON.stringify(input));
+  }
+});
+
+test("the compact schema rejects obsolete plan and source members", () => {
+  const validate = compilePlan();
+  assert.equal(validate(rulePlan), true);
+  assert.equal(validate({ ...rulePlan, "wot:observe": { publishingInterval: 100 } }), false);
+  const obsolete = { "wot:formTemplate": { href: "https://edge.example/{affordance}" } };
+  assert.equal(validate({ ...rulePlan, ...obsolete }), false);
+  assert.equal(validate({ ...rulePlan, "wot:projects": [{ ...ruleSource, ...obsolete }] }), false);
+});
+
+test("rules need an effect or template and named blocks may contain only effects", () => {
+  const validate = compilePlan();
+  const tests = { "wot:affordanceKind": "property", match: { "@type": "urn:example:Signal" } };
+  assert.equal(validate({ ...rulePlan, "wot:apply": [{ ...tests, "vendor:annotation": { value: 1 } }] }), true);
+  assert.equal(
+    validate({
+      ...rulePlan,
+      "wot:apply": [{ ...tests, template: "defaults" }],
+      "wot:templates": { defaults: addressEffect }
+    }),
+    true
+  );
+  for (const rules of [[], [{}], [tests], [{ title: "Pump", security: ["nosec"] }]]) {
+    assert.equal(validate({ ...rulePlan, "wot:apply": rules }), false, JSON.stringify(rules));
+  }
+  for (const templates of [
+    {},
+    { "": addressEffect },
+    { bad: {} },
+    { bad: { ...tests, ...addressEffect } },
+    { bad: { template: "defaults" } }
+  ]) {
+    assert.equal(validate({ ...rulePlan, "wot:templates": templates }), false, JSON.stringify(templates));
+  }
+});
+
+test("Form effects cannot set security or operations or be authored on source-routed entries", () => {
+  const validate = compilePlan();
+  for (const member of [
+    { op: "readproperty" },
+    { security: ["nosec"] },
+    { scopes: ["read"] },
+    { "wot:routing": "projection" }
+  ]) {
+    const form = { ...addressEffect.form, ...member };
+    assert.equal(validate({ ...rulePlan, "wot:apply": [{ form }] }), false, JSON.stringify(member));
+  }
+  const { "wot:routing": routing, ...entry } = ruleSource;
+  for (const source of [entry, { ...entry, "wot:routing": "source" }]) {
+    assert.equal(validate({ ...rulePlan, "wot:projects": [{ ...source, "wot:apply": [{ title: "Pump" }] }] }), true);
+    assert.equal(validate({ ...rulePlan, "wot:projects": [{ ...source, "wot:apply": [addressEffect] }] }), false);
+  }
+});
+
+test("an observation effect is only valid on an imported property selector or a rule that can match properties", () => {
+  const validate = compilePlan();
+  const observe = { "wot:observe": { samplingInterval: 0 } };
+  const selector = { "td:ref": "./pump.td.json#/properties/speed", ...observe };
+  assert.equal(validate({ ...rulePlan, properties: { speed: selector } }), true);
+  assert.equal(validate({ ...rulePlan, properties: { speed: observe } }), false);
+  assert.equal(
+    validate({ ...rulePlan, actions: { reset: { ...observe, "td:ref": "./pump.td.json#/actions/reset" } } }),
+    false
+  );
+  assert.equal(validate({ ...rulePlan, "wot:apply": [{ "wot:affordanceKind": "property", ...observe }] }), true);
+  assert.equal(validate({ ...rulePlan, "wot:apply": [{ "wot:affordanceKind": "action", ...observe }] }), false);
+  assert.equal(validate({ ...rulePlan, "wot:apply": [{ "wot:observe": { samplingInterval: -1 } }] }), false);
 });
 
 test("organizing links and form-base provenance expand with the TD context", async () => {

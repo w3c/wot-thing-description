@@ -82,12 +82,14 @@ term has the same local name.
 
 The terms are `projection`, `scenario`, `projects`, `sourceName`, `routing`,
 `sourceDigest`, `namePrefix`, `selectAll`, `select`, `affordanceKind`,
-`resolvedFrom`, `organizes`, `refName`, `observe`, `byProtocol`, `formTemplate`
-and `resolvedFormBase`, with the meanings defined below. The context represents
+`resolvedFrom`, `organizes`, `refName`, `observe`, `byProtocol`, `applyRules`,
+`apply`, `templates`, `namespace`, `thingName` and `resolvedFormBase`, with the
+meanings defined below. The context represents
 `projects` as an ordered list and `scenario`, `resolvedFrom` and
 `resolvedFormBase` as IRI-valued members. It scopes the unprefixed interval
-members to `observe` and represents `byProtocol` and `formTemplate` as JSON
-values, preserving the map's protocol keys and the template's `href` string.
+members to `observe` and represents `byProtocol`, `apply` and `templates` as
+JSON values, preserving the map's protocol keys and the members of rules and
+named blocks.
 Consumers MUST identify terms by their expanded IRIs, not the literal `wot`
 prefix. The earlier `https://example.org/wot/projection#` placeholders MUST NOT
 be treated as aliases for this vocabulary.
@@ -135,6 +137,10 @@ The envelope MUST include:
 - an absolute `wot:scenario` IRI identifying the purpose of the view;
 - a non-empty ordered `wot:projects` source manifest; and
 - at least one imported selection or local affordance.
+
+The root `@type` MAY also include `wot:applyRules`, which declares rule
+processing (Section 5.6). A plan with that declaration MAY carry the root members
+`wot:apply`, `wot:templates`, `wot:namespace` and `wot:thingName`.
 
 The plan uses the ordinary media type for its envelope kind: `application/td+json` for a TD
 or `application/tm+json` for a TM. There is no projection-specific media type or stored
@@ -239,7 +245,8 @@ An unresolved plan is not yet an executable TD/TM. Projection-aware admission MU
 the envelope and projection grammar. Local affordances MUST satisfy the ordinary definition
 requirements for the envelope kind. Imported selectors are validated as references and
 annotations and are completed during resolution. The processor removes the projection marker,
-source manifest, and unresolved selectors, retains the plan's identifier and scenario, and
+the rule-processing declaration, source manifest, rules, named blocks, address template inputs,
+and unresolved selectors, retains the plan's identifier and scenario, and
 validates the resulting ordinary TD or TM before returning it.
 
 ### 3.1 Organizing plans
@@ -272,9 +279,10 @@ A group association consists of the organizing plan's exact document identity an
 `wot:refName`. A target MAY have more than one incoming link. When resolving a target
 as an organized group, the caller MUST identify exactly one direct incoming link in the
 validated graph. The processor MUST NOT infer the association from the target URI,
-source manifest, or traversal order, or pass it to plans resolved as sources. The root of
-the selected link's organizing plan can supply fallback observation defaults (Section 5.5).
-The selected link's `wot:refName` supplies the `group` template variable (Section 8.1).
+source manifest, or traversal order, or pass it to plans resolved as sources. When the
+selected link's organizing plan declares rule processing, its root rules can supply
+Form defaults under Section 8.1. The selected link's `wot:refName` supplies the `group`
+address template variable independently of that declaration (Section 8.1).
 The host MUST distinguish group associations even when two organizing plans use the same
 local name. Standalone resolution has no group association.
 
@@ -305,17 +313,19 @@ TM-to-TD conversion, or extensions to ordinary
 The [experimental projection-plan schema](projection-plan.schema.json) checks the JSON
 shape of one compact serialization. It uses the member names shown in Section 3,
 literal `Thing` or `tm:ThingModel`, and the compact marker `wot:projection`
-with the intended context bindings. It checks the envelope, source entries, and the shape of compact
-reference and predicate members. It checks for an affordance entry or a bulk-selection
-rule, not whether that entry or rule contributes a usable affordance.
+with the intended context bindings. It checks the envelope, source entries, compact
+references and predicates, and locally checkable rule, named-block and address input
+shapes. It checks for an affordance entry or a bulk-selection rule, not whether that
+entry or rule contributes a usable affordance.
 
 A document using equivalent JSON-LD aliases or absolute IRIs may not match this schema.
 A schema result does not establish whether another serialization is a valid plan, or
 whether the asserted context bindings have the expected meaning. Processors identify the
-marker and vocabulary terms by their expanded IRIs (Section 1.2). Semantic checks still
-include source identity and uniqueness, selector classification and target matching,
-version requirements, digest verification, cycles, context handling, and ordinary TD/TM
-validation of definitions and results.
+marker and vocabulary terms by their expanded IRIs (Section 1.2). Processor checks
+include source identity and uniqueness, selector classification and target matching
+(including the verified source kind), template name lookup and validation of its use,
+organizer eligibility, equal-priority conflicts, version requirements, digest verification,
+cycles, context handling, and ordinary TD/TM validation of definitions and results.
 
 ## 4. Source manifest
 
@@ -340,8 +350,10 @@ and prevents an undeclared document from being used as a projection source.
 A source entry MAY also contain:
 
 - `wot:routing`: `source` or `projection`; `source` is the default;
-- `wot:formTemplate`: an optional form-generation template permitted only when
-  `wot:routing` is `projection` (Section 8.1);
+- `wot:apply`: an optional non-empty array of rules for the imports from this
+  entry, permitted only in a plan that declares rule processing (Section 5.6); a
+  rule with a `form` effect is permitted only when `wot:routing` is
+  `projection` (Section 8.1);
 - `tm:minVersion` or `td:minVersion`: an optional floor for a TM or TD source,
   respectively, under the SemVer profile;
 - an incremental compatibility-line selector and optional numeric floor under
@@ -410,7 +422,7 @@ requirements, including applicable Forms and security.
 
 ### 5.1 Explicit selection and annotations
 
-An explicit selection names one affordance and is the only form that can annotate it.
+An explicit selection names one affordance and can annotate it directly.
 Alongside its selector reference, it MAY carry the following members:
 
 - `title` and `titles`;
@@ -418,6 +430,12 @@ Alongside its selector reference, it MAY carry the following members:
 - additional `@type` values;
 - `forms` and `security` under the routing rules of Section 8; and
 - `wot:observe` on a property selector only (Section 5.5).
+
+In a plan that declares rule processing, rules can supply the same annotations,
+except `forms` and `security`, to explicit, whole-source and predicate selections
+(Section 5.6). The explicit selection takes precedence for single-valued annotations;
+additional `@type` values are combined. The separate `form` effect supplies defaults
+under Sections 8 and 8.1, not a `forms` or `security` annotation.
 
 An explicit selection MAY also carry a vendor-defined annotation whose key is a compact IRI
 with a prefix bound in the plan's effective context. The expanded IRI MUST NOT be in a WoT
@@ -489,13 +507,14 @@ precedence is independent of manifest order.
 ### 5.5 Observation requests
 
 An explicit imported property selector MAY carry `wot:observe` to request collection
-intervals. A plan root MAY carry the same member to supply defaults for its retained imported
-properties, including those selected by a bulk rule. When a target is resolved as an organized
-group, the selected direct organizer's authored root values also supply fallback defaults
-for those properties. A processor MUST NOT inherit defaults from any other organizer or
-from an ancestor of the selected organizer. Standalone and source resolution do not inherit
-organizer defaults. Defaults do not apply to local definitions, actions, or events.
-`wot:observe` MUST NOT appear as a plan vocabulary member at any other location.
+intervals. In a plan that declares rule processing, a rule or named block (Section 5.6)
+MAY carry the same member to request intervals for the retained imported properties it
+matches, including those selected by a bulk rule. Observation requests apply only to
+imported properties, not to local definitions, actions, or events. A rule that tests for
+`action` or `event` MUST NOT supply `wot:observe`, directly or through a named
+block. `wot:observe` MUST NOT appear
+as a plan vocabulary member at any other location. Organizing plans do not supply
+observation requests.
 
 `wot:observe` is a JSON object that MAY contain only `samplingInterval`,
 `publishingInterval`, and `wot:byProtocol`. Each interval value MUST be a non-negative
@@ -506,19 +525,120 @@ the first value present in this order:
 
 1. The selector's override for the collection protocol binding, if known.
 2. The selector's general request.
-3. The target plan root's override for the collection protocol binding, if known.
-4. The target plan root's general default.
-5. The selected direct organizer's root override for the collection protocol binding,
-   if resolving as an organized group and the binding is known.
-6. The selected direct organizer's root general default, if resolving as an organized group.
+3. The override in matching rules on the source entry, if the binding is known.
+4. The general request in matching rules on the source entry.
+5. The override in matching rules on the plan root, if the binding is known.
+6. The general request in matching rules on the plan root.
 
+Protocol precedence applies within each level, not across levels: a source-entry
+general request takes precedence over a plan-root protocol override. An override
+for an unknown or different binding does not participate. For the applicable
+binding, the processor checks all participating steps for conflicts, including steps
+shadowed by a higher-priority value (Section 5.6).
 If none of these supplies a value, there is no request for that interval. The collection
 binding is the one used to acquire the source property, not the binding of the published
 view. The host MAY revise requested intervals to match deployment or binding capabilities.
 A request does not guarantee support or a particular delivery rate. Neither the request nor
 the revised values are serialized into the resolved view by this mechanism; the processor
-MUST remove `wot:observe` from the plan root and consume it on selectors without changing
-the source definition.
+MUST consume `wot:observe` on selectors and in rules without changing the source
+definition.
+
+### 5.6 Apply rules
+
+The root `@type` value `wot:applyRules` declares rule processing for one plan.
+A projection-aware processor MUST reject the declaration outside a plan root. It MUST
+reject `wot:apply`, `wot:templates`, `wot:namespace` or `wot:thingName`
+in a plan whose root `@type` does not include the declaration. A processor that does
+not support rule processing MUST report the declaration as unsupported and MUST NOT
+return a resolved view. A processor MUST NOT apply rules, organizer `form` effects or
+a processor default address template to a plan without the declaration.
+The obsolete `wot:formTemplate` member and plan-root `wot:observe` are invalid.
+
+`wot:apply` is a non-empty array of rule objects on the plan root or on a source
+entry. A rule on a source entry applies only to the imports from that entry. A root
+rule applies across entries. Each rule contains an effect, a `template` member, or
+both, and MAY contain tests:
+
+| Member                                                                          | Meaning                                                                    |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `wot:affordanceKind`                                                            | Test for `property`, `action`, or `event`                                  |
+| `match`                                                                         | Object containing only an `@type` test, compared as in Section 5.3         |
+| `template`                                                                      | Non-empty string naming an effect block in the plan's root `wot:templates` |
+| `@type`                                                                         | Additional types, distinct from the test in `match`                        |
+| `title`, `titles`, `description`, `descriptions` and vendor-defined annotations | Values permitted for an explicit selection (Section 5.1)                   |
+| `wot:observe`                                                                   | Observation request for properties (Section 5.5)                           |
+| `form`                                                                          | Form defaults for a TD result (Section 8.1)                                |
+
+`wot:templates` is a non-empty object whose non-empty keys name non-empty effect
+blocks. A block contains only effects from the table. It has no effect until a rule
+references it. The processor MUST compare names by code point. It MUST reject an
+unknown name, a test or `template` member inside a block, a rule with neither an
+effect nor a `template` member, and a member not listed in the table. A referenced
+block and a rule's own effects contribute at the same priority. The annotation limits
+of Section 5.1 apply to rule effects. A rule MUST NOT set `forms`, `security` or
+`wot:routing`.
+
+The processor applies rules to the imported selections retained under Section 6, after
+name prefixing and local replacement, using the source entry of each retained selection.
+A rule does not select an affordance, change its name or provenance, or annotate a
+local definition or a dropped selection. The processor evaluates tests against the
+source affordance before any selector or rule annotation is added; for a nested plan,
+against the affordance in that plan's resolved view. It expands the classes in `match`
+in the plan's effective context and the source classes in the source's context. A rule
+matches when all its tests match. A rule without tests matches every retained import
+in its scope.
+
+For each single-valued annotation, the processor uses the first assignment in this
+order: the explicit selection, matching rules on the source entry, matching rules on
+the plan root, the source definition. Additional `@type` values are combined by set
+union. At one priority, equal assignments coalesce, and unequal assignments to the same
+single-valued annotation, observation interval or `form` member of the same affordance
+MUST fail resolution. The processor MUST check every applicable priority for conflicts,
+even when a higher-priority assignment determines the result. For observations, general
+requests and applicable protocol overrides occupy separate priorities (Section 5.5).
+The processor compares whole JSON values without merging objects.
+The result MUST NOT depend on rule order or JSON member order.
+
+**Informative example.** An oven TD has two observable properties, `chamberTemp` and
+`doorOpen`, and an action, `reset`. Only `chamberTemp` has the source class
+`https://example.org/ontology/ConditionSignal`. The following plan fragment omits the
+context, `id`, `wot:scenario` and the host's security:
+
+```json
+{
+  "@type": ["Thing", "wot:projection", "wot:applyRules"],
+  "wot:thingName": "oven1",
+  "wot:templates": { "fast": { "wot:observe": { "samplingInterval": 250 } } },
+  "wot:projects": [
+    {
+      "wot:sourceName": "oven1",
+      "href": "./oven.td.json",
+      "type": "application/td+json",
+      "wot:routing": "projection",
+      "wot:selectAll": true,
+      "wot:apply": [
+        { "form": { "href": "https://edge.example/{thing}/{affordance}" } },
+        { "wot:affordanceKind": "property", "form": { "contentType": "application/json" } },
+        {
+          "wot:affordanceKind": "property",
+          "match": { "@type": "https://example.org/ontology/ConditionSignal" },
+          "template": "fast"
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Source affordance | Form `href`                              | Form `contentType` | Sampling interval request |
+| ----------------- | ---------------------------------------- | ------------------ | ------------------------- |
+| `chamberTemp`     | `https://edge.example/oven1/chamberTemp` | `application/json` | 250 ms                    |
+| `doorOpen`        | `https://edge.example/oven1/doorOpen`    | `application/json` | None                      |
+| `reset`           | `https://edge.example/oven1/reset`       | Not supplied       | Not applicable            |
+
+The request belongs to the property, not to the form. A second rule on the same entry
+that requests 500 ms for `chamberTemp` conflicts with `fast`, and resolution fails in
+either rule order.
 
 ## 6. Deterministic conflict resolution
 
@@ -553,13 +673,14 @@ Resolution MUST:
 3. Recursively resolve source projection plans depth-first while detecting cycles.
 4. Identify explicit, bulk, and predicate selections.
 5. Apply deterministic imported-selection precedence and local-definition precedence.
-6. Copy each selected definition with permitted annotations, derive any observation requests
-   for retained properties, and obtain any host-supplied forms and security (including forms
-   generated from a template).
+6. Copy each selected definition with permitted annotations, apply any declared rules
+   (Section 5.6), derive any observation requests for retained properties, and obtain any
+   host-supplied forms and security, including forms generated using address templates
+   (Section 8.1).
 7. Close known local dependencies of selected definitions.
 8. Resolve form URIs, relocate defined references, preserve contexts and security, and record
    provenance.
-9. Remove projection-only members and the projection marker.
+9. Remove projection-only members, the projection marker and the rule-processing declaration.
 10. Validate the completed ordinary TD or TM.
 
 Resolution is atomic. Failure at any step MUST produce an error and no partial resolved
@@ -693,10 +814,11 @@ the carried form keeps the same `op` and records the base it used:
 ```
 
 With `projection` routing, the selected affordance's forms are served by the projection
-endpoint. An explicitly selected affordance MUST provide forms; for bulk and predicate
-selections, the projection host MUST supply forms while resolving the view, using the
-generated absolute `href` if a form template applies (Section 8.1). Other projection-owned
-form `href` values are resolved against the plan's effective base.
+endpoint. For a TD result, the host MAY generate forms for an explicit selection that
+omits forms under Sections 8 and 8.1; it MUST supply forms for bulk and predicate
+selections. On authored forms, Section 8.1 fills only permitted address omissions.
+An expanded template `href` MUST already be absolute; other projection-owned form
+`href` values are resolved against the plan's effective base.
 
 ### 7.4 Context preservation
 
@@ -751,9 +873,13 @@ If it does, the plan is invalid; a processor MUST report the error rather than i
 members. Complete local affordances are not subject to this restriction.
 
 Under `projection` routing, the projection host serves the imported affordance. An explicit
-selection MUST provide its forms and security. For bulk or predicate selection, the host
-supplies forms and security during resolution. Projection-owned forms and their references
-use the plan's context and base.
+selection MUST provide its forms and security, unless the plan declares rule processing,
+the selection omits forms for a TD result, and the host generates them under Section 8.1
+and applies the plan's security. Filling
+a permitted address omission in an authored form is not form generation and does not
+change its operations or security. For bulk or predicate selection, the host supplies forms
+and security during resolution. Projection-owned forms and their references use the
+plan's context and base, subject to the context and expansion rules of Section 8.1.
 
 A source form MUST NOT inherit credentials or security defaults from the plan. The processor
 MUST preserve the form's effective security according to the applicable TD/TM rules,
@@ -790,41 +916,92 @@ Retrieval authorization for the plan and sources is distinct from the security n
 interact with affordances. Retrieval credentials MUST NOT be copied into the resolved
 document.
 
-### 8.1 Form templates for bulk selections
+### 8.1 Address templates
 
-**Proposed scope (open for Working Group decision):** This draft templates only `href`.
-Whether a template should also supply other form members remains open. The host still
-supplies those members and the effective security under Section 8.
-
-A projection-routed source entry MAY provide `wot:formTemplate`, an object whose only
-member is an `href` string containing an [RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)
-Level 1 URI template. For each retained whole-source or predicate selection from that
-entry, the projection host MUST expand the template with these string variables:
-
-| Variable     | Value                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| `affordance` | The affordance's resolved name, including any bulk name prefix                                 |
-| `kind`       | `property`, `action`, or `event`                                                               |
-| `source`     | The manifest entry's `wot:sourceName`                                                          |
-| `group`      | The selected organizing link's `wot:refName` (Section 3.1), if resolving as an organized group |
-
-The template MUST NOT refer to an unknown variable. If expansion needs `group` and no
-group association is supplied, resolution MUST fail. Expansion MUST produce an absolute
-URI; the processor MUST NOT use a base to make a relative expansion absolute. For example,
-`https://gateway.example.org/{group}/{kind}/{affordance}` could expand to
-`https://gateway.example.org/condition/property/pumpSpeed`.
-
-The host uses that URI as the `href` of the forms it supplies for the selection. It still
-supplies the applicable operations, binding metadata, and effective plan-owned security
+A `form` effect (Section 5.6) supplies defaults for the forms the host supplies for a TD
+result. A processor MUST reject `wot:namespace`, `wot:thingName` and any `form` effect
+in a TM plan, including in an unused or referenced named block. The host still chooses
+the operations and applies the plan owner's security
 under Section 8, and MUST serve the generated forms. Template expansion does not select,
 modify, or weaken that security.
 
-Within one resolved view, two distinct affordances whose forms use the same source
-entry's template MUST NOT have the same expanded `href` and the same effective operation.
+`form` is a non-empty JSON object. Its `href` is a URI template and its `address` is a
+protocol address template. Other members are constant form members. A processor MUST
+reject a `form` effect that contains `op`, `security`, `scopes` or a projection
+vocabulary term, and MUST reject a `form` effect in a rule on a `source`-routed entry,
+including an effect supplied through a named block.
+Source-routed forms are outside `form` processing, including for matching root rules.
+For an authored form, the processor preserves every explicit member and uses the
+precedence below only to fill an omitted address (`href` or the binding's address member)
+where the binding permits the omission. It MUST NOT add other default members to an
+authored form.
+
+When it generates forms for retained projection-routed selections, including bulk and
+predicate selections, or fills a permitted address omission, the processor MUST take each
+template member from the first of these that supplies it:
+
+1. The explicit selection's form or the host's form.
+2. Matching rules on the source entry that supplied the selection.
+3. Matching rules on the root of the plan being resolved.
+4. Matching `form` effects from root rules of the selected direct organizer (Section 3.1),
+   only when resolving the plan as an organized group and the organizer declares rule
+   processing. Its rules use its own named blocks; no other organizer or ancestor
+   supplies defaults.
+5. The processor default.
+
+The processor checks applicable defaults for equal-priority conflicts under Section 5.6
+before choosing a value. It copies constant members without expansion and interprets
+them in the effective context of the plan that authored them (Section 7.4), including
+the organizer's context for organizer defaults. Organizer tests likewise use that
+organizer's context for `match`; template variables still use the values below.
+A binding that supports `address` specifies the form member that
+receives it, its level separator and its address constraints.
+
+`href` and `address` MAY contain only literal text and single-variable expressions of the
+form `{name}`, with the names below. `href` uses Level 1 of
+[RFC 6570](https://www.rfc-editor.org/rfc/rfc6570). The binding defines the literal text
+permitted in `address`. Each value is a non-empty Unicode string. An expression whose value
+is unavailable MUST fail resolution.
+
+| Variable     | Value                                                                       |
+| ------------ | --------------------------------------------------------------------------- |
+| `namespace`  | `wot:namespace` on the target plan root, or the host's input when absent    |
+| `thing`      | `wot:thingName` on the target plan root; never derived from `id` or `title` |
+| `source`     | The `wot:sourceName` of the selected manifest entry                         |
+| `group`      | The `wot:refName` of the selected direct organizing link (Section 3.1)      |
+| `affordance` | The affordance's resolved name, after selection and name prefixing          |
+| `kind`       | `property`, `action`, or `event`                                            |
+
+For `href`, the processor MUST apply simple string expansion (RFC 6570, Section 3.2.2),
+including percent-encoding, and the result MUST be an absolute URI. The processor MUST NOT
+use a base to make a relative expansion absolute. For `address`, the processor MUST insert
+the exact code points without percent-encoding or Unicode normalization. It MUST reject the
+binding's level separator in any variable except `namespace`, where the separator divides
+non-empty levels. It MUST fail resolution if the binding defines no `address` mapping or
+the expanded address violates that mapping.
+
+For example, a plan with `"wot:thingName": "pump1"` and the root rule
+`{ "form": { "href": "https://gateway.example.org/{group}/{affordance}", "address": "plant/{thing}/{affordance}" } }`,
+resolved through an organizing link whose `wot:refName` is `condition`, expands for the
+bulk-selected property `pumpSpeed` to the `href`
+`https://gateway.example.org/condition/pumpSpeed` and, for a binding that supports
+`address`, to the address `plant/pump1/pumpSpeed`.
+
+Within one resolved view, a generated `href` that identifies the same interaction as a
+form of a different affordance with the same effective operation MUST fail resolution.
 Compare each effective `op` separately, including any default under ordinary TD/TM rules.
-A duplicate pair MUST fail resolution. Explicit selections are not expanded or included in
-this template collision check; their authored forms and security are unchanged by this
-mechanism.
+For a binding with a separate protocol address, the processor MUST compare the effective
+endpoint and concrete address across all forms, including authored forms, regardless of
+operation. A match between different affordances MUST fail resolution unless the binding
+distinguishes their targets on a shared channel. Several forms of one affordance MAY share
+an address.
+
+The processor MUST omit `wot:applyRules`, `wot:apply`, `wot:templates`,
+`wot:namespace` and `wot:thingName` from the resolved view and emit only the
+concrete results of expansion. Outside the resolved view, the processor records the host
+namespace it used, the effective processor defaults, the selected organizing link and the
+host forms needed to reproduce the result. Reconstruction uses those records, not the
+host's current defaults.
 
 ## 9. Source changes and security considerations
 
@@ -863,10 +1040,9 @@ unchanged.
 2. Complete semantic validation beyond the compact schema, including selector
    classification, source and target matching, and validation of incomplete selections.
 3. Complete the list of known document-local dependencies and extension reference rules.
-4. Decide whether the template for projection-routed bulk and predicate `href` values
-   (Section 8.1) should cover other form members. Define how the host supplies
-   operations, other binding metadata, and security, and forms when no template is
-   present. Review whether both routing modes preserve TD/TM security semantics.
+4. Define how the host chooses operations and other binding metadata for generated
+   forms, and the forms it supplies when no `form` effect applies (Section 8.1). Review
+   whether both routing modes preserve TD/TM security semantics.
 5. Define safe-fetching requirements and limits for recursive plan resolution.
 6. Determine what implementation and interoperability evidence is needed before adoption.
 7. Decide how instantiation handles renamed affordances, nested plans, snapshot
