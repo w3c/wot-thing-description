@@ -5,7 +5,6 @@ const test = require("node:test");
 const Ajv = require("ajv");
 const jsonld = require("jsonld");
 const context = JSON.parse(readFileSync(join(__dirname, "../context.experimental-v1.jsonld"), "utf8"));
-const contextV2 = JSON.parse(readFileSync(join(__dirname, "../context.experimental-v2.jsonld"), "utf8"));
 const planSchema = JSON.parse(readFileSync(join(__dirname, "../projection-plan.schema.json"), "utf8"));
 
 const namespace =
@@ -20,9 +19,9 @@ test("experimental marker and IRI-valued terms expand to the assigned experiment
   const [expanded] = await jsonld.expand(
     {
       ...context,
-      "@type": "wotproj:projection",
-      "wotproj:scenario": "https://example.org/scenarios/maintenance",
-      "wotproj:resolvedFrom": "https://example.org/source#/properties/speed"
+      "@type": "wot:projection",
+      "wot:scenario": "https://example.org/scenarios/maintenance",
+      "wot:resolvedFrom": "https://example.org/source#/properties/speed"
     },
     options
   );
@@ -35,9 +34,9 @@ test("source entries retain their authored order and literal value kinds", async
   const [expanded] = await jsonld.expand(
     {
       ...context,
-      "wotproj:projects": [
-        { "wotproj:sourceName": "second", "wotproj:selectAll": false },
-        { "wotproj:sourceName": "first", "wotproj:selectAll": true }
+      "wot:projects": [
+        { "wot:sourceName": "second", "wot:selectAll": false },
+        { "wot:sourceName": "first", "wot:selectAll": true }
       ]
     },
     options
@@ -55,40 +54,22 @@ test("source entries retain their authored order and literal value kinds", async
   ]);
 });
 
-test("the version 2 marker changes selector interpretation without renaming shared terms", async () => {
-  const [expanded] = await jsonld.expand(
-    {
-      "@context": [context["@context"], contextV2["@context"]],
-      "@type": "wotproj2:projection",
-      "wotproj:projects": [{ "wotproj:sourceName": "pump" }]
-    },
-    options
-  );
-  const marker =
-    "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v2.jsonld#projection";
-  assert.deepEqual(expanded["@type"], [marker]);
-  assert.deepEqual(expanded[namespace + "projects"], [
-    { "@list": [{ [namespace + "sourceName"]: [{ "@value": "pump" }] }] }
-  ]);
-});
-
-test("the compact schema accepts a version 2 TD selector and rejects ambiguous marker or reference shapes", () => {
+test("the compact schema accepts TD and TM selector shapes and rejects an object-valued reference", () => {
   const validate = new Ajv({ strict: false, validateFormats: false }).compile(planSchema);
   const plan = {
-    "@type": ["Thing", "wotproj2:projection"],
+    "@type": ["Thing", "wot:projection"],
     id: "urn:example:view",
-    "wotproj:scenario": "urn:example:diagnostics",
-    "wotproj:projects": [{ "wotproj:sourceName": "pump", href: "./pump.td.json", type: "application/td+json" }],
+    "wot:scenario": "urn:example:diagnostics",
+    "wot:projects": [{ "wot:sourceName": "pump", href: "./pump.td.json", type: "application/td+json" }],
     properties: { speed: { "td:ref": "./pump.td.json#/properties/speed" } }
   };
   assert.equal(validate(plan), true);
-  assert.equal(validate({ ...plan, "@type": [...plan["@type"], "wotproj:projection"] }), false);
   assert.equal(validate({ ...plan, properties: { speed: { "td:ref": { href: "./pump.td.json" } } } }), false);
   assert.equal(
     validate({
       ...plan,
-      "@type": ["Thing", "wotproj:projection"],
-      properties: { speed: { "tm:ref": "./pump.td.json#/properties/speed" } }
+      "wot:projects": [{ "wot:sourceName": "pump", href: "./pump.tm.json", type: "application/tm+json" }],
+      properties: { speed: { "tm:ref": "./pump.tm.json#/properties/speed" } }
     }),
     true
   );
@@ -111,10 +92,10 @@ test("selection and source-option terms preserve their literal contents", async 
   const [expanded] = await jsonld.expand(
     {
       ...context,
-      "wotproj:routing": "source",
-      "wotproj:sourceDigest": "sha-256:" + "a".repeat(64),
-      "wotproj:namePrefix": "pump",
-      "wotproj:select": [{ "wotproj:affordanceKind": "property" }]
+      "wot:routing": "source",
+      "wot:sourceDigest": "sha-256:" + "a".repeat(64),
+      "wot:namePrefix": "pump",
+      "wot:select": [{ "wot:affordanceKind": "property" }]
     },
     options
   );
@@ -131,12 +112,12 @@ test("observation requests and form templates preserve numbers, protocol keys, a
   const [expanded] = await jsonld.expand(
     {
       ...context,
-      "wotproj:observe": {
+      "wot:observe": {
         samplingInterval: 0,
         publishingInterval: 100,
-        "wotproj:byProtocol": byProtocol
+        "wot:byProtocol": byProtocol
       },
-      "wotproj:projects": [{ "wotproj:formTemplate": template }]
+      "wot:projects": [{ "wot:formTemplate": template }]
     },
     options
   );
@@ -166,8 +147,8 @@ test("organizing links and form-base provenance expand with the TD context", asy
   const [expanded] = await jsonld.expand(
     {
       "@context": [tdContext["@context"], context["@context"]],
-      links: [{ rel: namespace + "organizes", "wotproj:refName": "condition" }],
-      forms: [{ "wotproj:resolvedFormBase": base }]
+      links: [{ rel: namespace + "organizes", "wot:refName": "condition" }],
+      forms: [{ "wot:resolvedFormBase": base }]
     },
     options
   );
@@ -184,9 +165,9 @@ test("placeholder and rebound prefix terms remain distinct from the experiment",
   const placeholder = "https://example.org/wot/projection#";
   const [expanded] = await jsonld.expand(
     {
-      "@context": { wotproj: { "@id": placeholder, "@prefix": true } },
-      "@type": "wotproj:projection",
-      "wotproj:sourceName": "pump"
+      "@context": { wot: { "@id": placeholder, "@prefix": true } },
+      "@type": "wot:projection",
+      "wot:sourceName": "pump"
     },
     options
   );

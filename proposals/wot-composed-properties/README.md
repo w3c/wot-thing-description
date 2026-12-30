@@ -24,7 +24,7 @@ member unbound only if its valid selector finds no property in a validated, auth
 source. An unavailable source, a malformed pointer, an unverifiable pin, or a binding
 cycle is a resolution error. Resolution does not read live values.
 
-The resolver removes the authored selectors and records `wotproj:resolvedFrom` at each
+The resolver removes the authored selectors and records `wot:resolvedFrom` at each
 bound member, retaining an imported source property's original provenance. It does not
 assign a single source to the containing object. A local property selected as input is
 identified by the original plan document and property pointer.

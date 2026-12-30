@@ -13,7 +13,7 @@ the door state from a sensor, and an event from an alarm service. The source TDs
 describe more than the dashboard needs and are maintained by different teams.
 
 The plan lists the three TDs in its [source manifest](./spec.md#4-source-manifest).
-It uses [`td:ref` selectors in a version 2 plan](./spec.md#5-selection)
+It uses [`td:ref` selectors in a projection plan](./spec.md#5-selection)
 to name the affordances `roomTemperature`, `doorOpen`, and `temperatureAlarm`
 in the view. It can add a display title to `roomTemperature` without changing
 the source schema. A complete local `viewStatus` property reports whether the

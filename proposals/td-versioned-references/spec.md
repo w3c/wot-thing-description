@@ -334,7 +334,7 @@ For standalone live resolution, the consumer selects newer candidates through a 
 
 The resolver's selected version and digest MUST NOT be written into the authored WoT document as a pin for these references. A resolver MUST NOT replace the floor with the selected version or rewrite the target to a registry-specific revision identifier. Keeping the authored requirement separate from the resolution result allows the document to be used across catalogs and registries.
 
-This separation does not prohibit the distinct, explicitly authored `wotproj:sourceDigest` mechanism in the projection proposal; its interaction is specified in Section 8.2. An exact source-bytes pin does not automatically pin the source's transitive dependencies. Reproducible dependency resolution requires retaining a resolution record for every version-resolved dependency.
+This separation does not prohibit the distinct, explicitly authored `wot:sourceDigest` mechanism in the projection proposal; its interaction is specified in Section 8.2. An exact source-bytes pin does not automatically pin the source's transitive dependencies. Reproducible dependency resolution requires retaining a resolution record for every version-resolved dependency.
 
 ### 6.3 Resolution cases
 
@@ -394,7 +394,7 @@ Ordinary TM composition uses `tm:extends`, `tm:submodel`, and `tm:ref` with vers
 
 ### 8.2 WoT Projection Plans
 
-[WoT Projection Plans](../wot-projections/spec.md#4-source-manifest) defines verification of `wotproj:sourceDigest`, including pins on unused sources.
+[WoT Projection Plans](../wot-projections/spec.md#4-source-manifest) defines verification of `wot:sourceDigest`, including pins on unused sources.
 
 A projection source-manifest entry follows the requirements in Section 3 and the [source manifest rules](../wot-projections/spec.md#4-source-manifest). The entry's expected media type determines its target kind; the provider contract determines its profile. The projection envelope's `version.model`, `version.instance` and root line do not supply source requirements.
 
@@ -412,7 +412,7 @@ against that source's own root metadata, not against the projection envelope's `
 
 A source digest does not pin transitive dependencies. The consumer MUST separately retain dependency resolution records or use source pins at the relevant dependency boundaries when reproducibility is required.
 
-An authored `wotproj:sourceDigest` is not a request for raw exact replay. Projection processing MUST check both the source's applicable compatibility requirement and any declared digest against the selected revision. If source selection uses the digest outside a snapshot, apply the digest match rule in Section 6.2 and check that revision. Within a snapshot, use the exact bound revision instead, even if another revision has the same digest. Reject either unmet check without fallback. Where neither rule specifies priority, this proposal does not prescribe which failure to report when the same bound source fails both checks. Publication closure covers reachable source dependencies; the projection proposal's acyclic-plan rule is unchanged.
+An authored `wot:sourceDigest` is not a request for raw exact replay. Projection processing MUST check both the source's applicable compatibility requirement and any declared digest against the selected revision. If source selection uses the digest outside a snapshot, apply the digest match rule in Section 6.2 and check that revision. Within a snapshot, use the exact bound revision instead, even if another revision has the same digest. Reject either unmet check without fallback. Where neither rule specifies priority, this proposal does not prescribe which failure to report when the same bound source fails both checks. Publication closure covers reachable source dependencies; the projection proposal's acyclic-plan rule is unchanged.
 
 <a id="94-xregistry-mapping-informative"></a>
 

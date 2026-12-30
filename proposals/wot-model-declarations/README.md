@@ -26,7 +26,7 @@ display names or guessing from compatible types.
   does not change the effective model.
 
 An importer preserves the source's applicable model and correspondence independently
-of `wotproj:resolvedFrom`. A view-local name, a new parent model, or a rename does not
+of `wot:resolvedFrom`. A view-local name, a new parent model, or a rename does not
 turn source correspondence into a declaration match in the view.
 
 ## Example

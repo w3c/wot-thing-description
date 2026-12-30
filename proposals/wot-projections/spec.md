@@ -39,7 +39,7 @@ mechanisms.
 
 The separate [TD Composition and Reuse proposal](../td-composition/README.md) introduces
 provisional `td:extends`, `td:subthing`, and `td:ref` terms for ordinary TD-to-TD use.
-Version 2 of this experiment uses `td:ref` for selectors into TD sources without changing
+This experiment uses `td:ref` for selectors into TD sources without changing
 ordinary TD-to-TD composition.
 
 ### 1.1 Conformance
@@ -59,19 +59,26 @@ and MUST NOT report partial resolution as successful.
 
 ### 1.2 Experimental vocabulary
 
-The terms shared by both experimental revisions use the version 1 namespace:
+The terms of this experiment use one namespace:
 
 `https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#`
 
 The [experimental JSON-LD context](context.experimental-v1.jsonld) binds
-`wotproj:` to this namespace. The namespace and context are controlled by this
+`wot:` to this namespace. The namespace and context are controlled by this
 repository; neither is a W3C or OPC Foundation vocabulary assignment. A later
-standard vocabulary is a separate version, not an implicit alias. An incompatible
-change to this experiment MUST use a different namespace.
+standard vocabulary is a separate version, not an implicit alias. During the
+experiment, the namespace stays stable and incompatible changes are made in place.
+The commit or pull request lists incompatible changes so that implementers can update.
 
-The namespace IRI identifies terms; it does not require network retrieval.
-Processors use the context artifact from their explicitly selected source
-revision, independently of whether the namespace URL serves that revision.
+The namespace IRI identifies terms; it is not a context location to load. The
+corresponding URL on the fork's `main` branch currently returns HTTP 404. Load
+the context artifact from the selected experimental revision, for example through
+a relative `@context` reference when the file is alongside the plan, or from a URL
+pinned to that revision's commit.
+
+The common OPC WoT vocabulary in OPC 10101-1 also uses `wot:`, but binds it to
+`http://opcfoundation.org/UA/WoT#`. The two namespaces are distinct even when a
+term has the same local name.
 
 The terms are `projection`, `scenario`, `projects`, `sourceName`, `routing`,
 `sourceDigest`, `namePrefix`, `selectAll`, `select`, `affordanceKind`,
@@ -81,7 +88,7 @@ and `resolvedFormBase`, with the meanings defined below. The context represents
 `resolvedFormBase` as IRI-valued members. It scopes the unprefixed interval
 members to `observe` and represents `byProtocol` and `formTemplate` as JSON
 values, preserving the map's protocol keys and the template's `href` string.
-Consumers MUST identify terms by their expanded IRIs, not the literal `wotproj`
+Consumers MUST identify terms by their expanded IRIs, not the literal `wot`
 prefix. The earlier `https://example.org/wot/projection#` placeholders MUST NOT
 be treated as aliases for this vocabulary.
 
@@ -89,19 +96,9 @@ Other `https://example.org/` IRIs in the examples remain illustrative scenario
 and domain identifiers. This experiment does not assign the other proposals'
 provisional `td:` terms or version-profile vocabulary.
 
-The [version 2 context](context.experimental-v2.jsonld) adds a separate marker,
-`wotproj2:projection`, with the expanded IRI
-`https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v2.jsonld#projection`.
-Authors use both contexts for version 2. Source manifests, provenance, and other shared
-members retain the version 1 IRIs and semantics. A processor MUST select the interpretation
-by the expanded marker, not by inspecting the selector spelling. A processor that
-recognizes the version 2 marker but does not support its rules MUST report it as
-unsupported. A catalog accepting plans MUST check the marker against its supported
-revisions before admitting a plan.
-
-Version 1 keeps `tm:ref` for all projection selectors. Version 2 uses `td:ref` for a TD
-source and `tm:ref` for a TM source, regardless of the plan's result kind (Section 5).
-`td:` denotes `https://www.w3.org/2019/wot/td#`. Neither marker assigns a W3C term.
+A projection selector uses `td:ref` for a TD source and `tm:ref` for a TM source,
+regardless of the plan's result kind (Section 5).
+`td:` denotes `https://www.w3.org/2019/wot/td#`. The marker does not assign a W3C term.
 Source floors and incremental compatibility lines follow the separate contract in the
 [versioned-reference proposal][Versioned-reference proposal]. Cross-kind selection does
 not permit cross-kind ordinary composition or waive final TD/TM validation.
@@ -128,15 +125,15 @@ or the projection endpoint.
 ## 3. Projection envelope
 
 A projection plan MUST use an ordinary TD or TM envelope. Its root `@type` MUST include
-exactly one projection marker (`wotproj:projection` or `wotproj2:projection`) and exactly one
-ordinary root kind (`Thing` or `tm:ThingModel`). The ordinary root kind determines the result
-kind. A separate `wotproj:projectionKind` member MUST NOT be present.
+the projection marker `wot:projection` and exactly one ordinary root kind
+(`Thing` or `tm:ThingModel`). The ordinary root kind determines the result
+kind. A separate `wot:projectionKind` member MUST NOT be present.
 
 The envelope MUST include:
 
 - an absolute `id`;
-- an absolute `wotproj:scenario` IRI identifying the purpose of the view;
-- a non-empty ordered `wotproj:projects` source manifest; and
+- an absolute `wot:scenario` IRI identifying the purpose of the view;
+- a non-empty ordered `wot:projects` source manifest; and
 - at least one imported selection or local affordance.
 
 The plan uses the ordinary media type for its envelope kind: `application/td+json` for a TD
@@ -144,7 +141,7 @@ or `application/tm+json` for a TM. There is no projection-specific media type or
 document kind. The projection marker distinguishes an unresolved plan from an ordinary TD
 or TM after retrieval.
 
-`wotproj:scenario` is the machine-readable purpose for which the view is intended. Resolution
+`wot:scenario` is the machine-readable purpose for which the view is intended. Resolution
 MUST copy the exact IRI to the resolved TD or TM root. The organization or specification that
 establishes a scenario defines its IRI; this proposal defines no scenario identifiers.
 Consumers compare the IRI to identify a view intended for a known purpose. A title, an
@@ -152,14 +149,14 @@ arbitrary `@type`, or a vendor convention does not substitute for it. The scenar
 RDF class: ordinary `@type` assertions on the plan or its selections retain their RDF
 class-membership meaning and do not identify the view's purpose.
 
-`wotproj:projects` is declared as an ordered list (`@container: @list`) in the JSON-LD
+`wot:projects` is declared as an ordered list (`@container: @list`) in the JSON-LD
 context rather than as a set, because Section 6 ranks selections by source position.
 
 A plan MAY select from a TD, a TM, or another projection plan. Its own root kind governs
 admission of the result. An incomplete TM can remain a TM, but MUST NOT be served as an
 executable TD without completion and full TD validation.
 
-The version 2 example below inlines the experimental context bindings it uses:
+The example below inlines the experimental context bindings it uses:
 
 ```json
 {
@@ -182,34 +179,33 @@ The version 2 example below inlines the experimental context bindings it uses:
         "@id": "https://www.w3.org/2019/wot/td#minVersion",
         "@type": "http://www.w3.org/2001/XMLSchema#string"
       },
-      "wotproj": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#",
-      "wotproj2": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v2.jsonld#",
-      "wotproj:projects": {
+      "wot": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#",
+      "wot:projects": {
         "@id": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#projects",
         "@container": "@list"
       },
-      "wotproj:scenario": {
+      "wot:scenario": {
         "@id": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#scenario",
         "@type": "@id"
       },
-      "wotproj:resolvedFrom": {
+      "wot:resolvedFrom": {
         "@id": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#resolvedFrom",
         "@type": "@id"
       }
     }
   ],
-  "@type": ["Thing", "wotproj2:projection"],
+  "@type": ["Thing", "wot:projection"],
   "id": "urn:example:building:maintenance-view",
   "title": "Pump condition view",
-  "wotproj:scenario": "https://example.org/scenarios/predictive-maintenance",
-  "wotproj:projects": [
+  "wot:scenario": "https://example.org/scenarios/predictive-maintenance",
+  "wot:projects": [
     {
-      "wotproj:sourceName": "pump",
+      "wot:sourceName": "pump",
       "href": "./pump.td.json",
       "type": "application/td+json",
       "td:minVersion": "1.2.0",
-      "wotproj:routing": "source",
-      "wotproj:select": [{ "wotproj:affordanceKind": "property" }]
+      "wot:routing": "source",
+      "wot:select": [{ "wot:affordanceKind": "property" }]
     }
   ],
   "properties": {
@@ -249,10 +245,10 @@ validates the resulting ordinary TD or TM before returning it.
 ### 3.1 Organizing plans
 
 A plan MAY organize other plans by including entries in its root `links` array with the
-extension relation `wotproj:organizes`. In `rel`, authors MUST use its absolute
+extension relation `wot:organizes`. In `rel`, authors MUST use its absolute
 IRI in the experimental namespace, not the compact spelling. Each organizing
 link MUST have an `href` that identifies a whole marked projection plan without
-a fragment and a non-empty string `wotproj:refName` unique among the organizing
+a fragment and a non-empty string `wot:refName` unique among the organizing
 links of that plan. Resolve the `href` against the organizing plan's effective
 base URI. For example, with the context in Section 3:
 
@@ -260,7 +256,7 @@ base URI. For example, with the context in Section 3:
 {
   "rel": "https://raw.githubusercontent.com/marcschier/wot-thing-description/main/proposals/wot-projections/context.experimental-v1.jsonld#organizes",
   "href": "./condition-signals.td.json",
-  "wotproj:refName": "condition"
+  "wot:refName": "condition"
 }
 ```
 
@@ -273,12 +269,12 @@ organizing links and does not resolve targets as affordance sources. Section 4 s
 governs the separate source dependency graph.
 
 A group association consists of the organizing plan's exact document identity and its local
-`wotproj:refName`. A target MAY have more than one incoming link. When resolving a target
+`wot:refName`. A target MAY have more than one incoming link. When resolving a target
 as an organized group, the caller MUST identify exactly one direct incoming link in the
 validated graph. The processor MUST NOT infer the association from the target URI,
 source manifest, or traversal order, or pass it to plans resolved as sources. The root of
 the selected link's organizing plan can supply fallback observation defaults (Section 5.5).
-The selected link's `wotproj:refName` supplies the `group` template variable (Section 8.1).
+The selected link's `wot:refName` supplies the `group` template variable (Section 8.1).
 The host MUST distinguish group associations even when two organizing plans use the same
 local name. Standalone resolution has no group association.
 
@@ -308,7 +304,7 @@ TM-to-TD conversion, or extensions to ordinary
 
 The [experimental projection-plan schema](projection-plan.schema.json) checks the JSON
 shape of one compact serialization. It uses the member names shown in Section 3,
-literal `Thing` or `tm:ThingModel`, and one compact version 1 or version 2 marker
+literal `Thing` or `tm:ThingModel`, and the compact marker `wot:projection`
 with the intended context bindings. It checks the envelope, source entries, and the shape of compact
 reference and predicate members. It checks for an affordance entry or a bulk-selection
 rule, not whether that entry or rule contributes a usable affordance.
@@ -323,9 +319,9 @@ validation of definitions and results.
 
 ## 4. Source manifest
 
-`wotproj:projects` is a non-empty ordered array. Every source entry MUST contain:
+`wot:projects` is a non-empty ordered array. Every source entry MUST contain:
 
-- `wotproj:sourceName`: a non-empty alias unique in the manifest;
+- `wot:sourceName`: a non-empty alias unique in the manifest;
 - `href`: a URI reference to the source document; and
 - `type`: the expected TD/TM media type, such as `application/td+json` or
   `application/tm+json`.
@@ -343,18 +339,18 @@ and prevents an undeclared document from being used as a projection source.
 
 A source entry MAY also contain:
 
-- `wotproj:routing`: `source` or `projection`; `source` is the default;
-- `wotproj:formTemplate`: an optional form-generation template permitted only when
-  `wotproj:routing` is `projection` (Section 8.1);
+- `wot:routing`: `source` or `projection`; `source` is the default;
+- `wot:formTemplate`: an optional form-generation template permitted only when
+  `wot:routing` is `projection` (Section 8.1);
 - `tm:minVersion` or `td:minVersion`: an optional floor for a TM or TD source,
   respectively, under the SemVer profile;
 - an incremental compatibility-line selector and optional numeric floor under
   the versioned-reference proposal's supported deployment mapping;
-- `wotproj:sourceDigest`: an optional digest pin in the form
+- `wot:sourceDigest`: an optional digest pin in the form
   `sha-256:<64 lowercase hexadecimal digits>`;
-- `wotproj:namePrefix`: an optional prefix applied to affordance names selected in bulk;
-- `wotproj:selectAll`: a boolean indicating selection of every affordance in the source; and
-- `wotproj:select`: an array of bounded selection predicates.
+- `wot:namePrefix`: an optional prefix applied to affordance names selected in bulk;
+- `wot:selectAll`: a boolean indicating selection of every affordance in the source; and
+- `wot:select`: an array of bounded selection predicates.
 
 A source entry's `type` determines its target kind, not its version profile.
 The provider contract MUST establish that profile before constrained source
@@ -370,7 +366,7 @@ composition follow the distinct
 A source MAY itself be a projection plan. It is resolved before its affordances are selected.
 The graph of projection plans MUST be acyclic.
 
-The processor MUST verify every declared `wotproj:sourceDigest`, even for sources that do not
+The processor MUST verify every declared `wot:sourceDigest`, even for sources that do not
 contribute to the resolved view. Verification precedes transforming a source or resolving
 it as a nested projection plan. Compute SHA-256 over the exact source bytes as retrieved and
 compare it to the declared value. The hexadecimal digest MUST be lowercase.
@@ -389,10 +385,9 @@ the selected revision. WoT-complete publication follows the
 ## 5. Selection
 
 A reference directly on a member of `properties`, `actions`, or `events` is a projection
-selector when its reference term participates in selection for the plan's revision and its
-fragment is an RFC 6901 JSON Pointer into one of those affordance maps. Version 1 recognizes
-only `tm:ref` for selection. Version 2 recognizes `td:ref` and `tm:ref`. In version 2 the
-selector MUST be `td:ref` when the declared source is a TD and `tm:ref` when it is a TM.
+selector when its reference term is `td:ref` or `tm:ref` and its fragment is an RFC 6901
+JSON Pointer into one of those affordance maps. The selector MUST be `td:ref` when the
+declared source is a TD and `tm:ref` when it is a TM.
 The verified media type and document kind of the declared source govern this check,
 including for a nested plan. The kind of the selecting plan is not a substitute.
 
@@ -404,11 +399,10 @@ MUST fail resolution. The processor MUST NOT retry a failed selector as an ordin
 reference. The plan member key names the output affordance and need not equal the source name.
 
 A reference outside this selector domain retains its ordinary semantics where allowed.
-In particular, a version 1 plan MUST NOT interpret `td:ref` as a selector, and references
-within a schema or event definition are not selectors. A member without a projection
+In particular, references within a schema or event definition are not selectors. A member without a projection
 selector is a local definition. An unmarked TD or TM does not use this selector algorithm.
 
-For example, one version 2 TD plan can select
+For example, one TD plan can select
 `"td:ref": "./pump.td.json#/properties/speed"` and
 `"tm:ref": "./drive.tm.json#/properties/load"` from their respective manifest entries.
 The second selection can appear in the resolved TD only if the result meets ordinary TD
@@ -423,7 +417,7 @@ Alongside its selector reference, it MAY carry the following members:
 - `description` and `descriptions`;
 - additional `@type` values;
 - `forms` and `security` under the routing rules of Section 8; and
-- `wotproj:observe` on a property selector only (Section 5.5).
+- `wot:observe` on a property selector only (Section 5.5).
 
 An explicit selection MAY also carry a vendor-defined annotation whose key is a compact IRI
 with a prefix bound in the plan's effective context. The expanded IRI MUST NOT be in a WoT
@@ -446,25 +440,25 @@ affordance when the source's effective context does not bind that prefix. If the
 the same prefix to a different namespace, resolution MUST fail rather than change the meaning
 of either document.
 
-The selector's reference and `wotproj:observe` are consumed during resolution, not copied
+The selector's reference and `wot:observe` are consumed during resolution, not copied
 as affordance annotations. Any `tm:ref`, `td:ref`, or other defined reference already present
 in the source affordance is not another selector. It is retained and relocated by source
 identity and original reference origin according to Section 7.
 
 ### 5.2 Whole-source selection
 
-`wotproj:selectAll: true` selects every affordance in every category from that source.
+`wot:selectAll: true` selects every affordance in every category from that source.
 Selecting a source with no affordances in a category contributes none from that category.
-A source MAY provide `wotproj:namePrefix` to distinguish its bulk-selected names. The
+A source MAY provide `wot:namePrefix` to distinguish its bulk-selected names. The
 resolved name is the prefix followed by the source name with its first Unicode code point
 upper-cased. For example, source name `serialNumber` with prefix `device` becomes
 `deviceSerialNumber`.
 
 ### 5.3 Predicate selection
 
-`wotproj:select` is an array of filter objects. A filter object MAY constrain only:
+`wot:select` is an array of filter objects. A filter object MAY constrain only:
 
-- `wotproj:affordanceKind`: `property`, `action`, or `event`; and
+- `wot:affordanceKind`: `property`, `action`, or `event`; and
 - `@type`: one type IRI or an array of type IRIs.
 
 A filter object MUST NOT carry any other member. The constraints in one filter object are
@@ -494,18 +488,18 @@ precedence is independent of manifest order.
 
 ### 5.5 Observation requests
 
-An explicit imported property selector MAY carry `wotproj:observe` to request collection
+An explicit imported property selector MAY carry `wot:observe` to request collection
 intervals. A plan root MAY carry the same member to supply defaults for its retained imported
 properties, including those selected by a bulk rule. When a target is resolved as an organized
 group, the selected direct organizer's authored root values also supply fallback defaults
 for those properties. A processor MUST NOT inherit defaults from any other organizer or
 from an ancestor of the selected organizer. Standalone and source resolution do not inherit
 organizer defaults. Defaults do not apply to local definitions, actions, or events.
-`wotproj:observe` MUST NOT appear as a plan vocabulary member at any other location.
+`wot:observe` MUST NOT appear as a plan vocabulary member at any other location.
 
-`wotproj:observe` is a JSON object that MAY contain only `samplingInterval`,
-`publishingInterval`, and `wotproj:byProtocol`. Each interval value MUST be a non-negative
-number in milliseconds. `wotproj:byProtocol` is an object keyed by absolute IRIs identifying
+`wot:observe` is a JSON object that MAY contain only `samplingInterval`,
+`publishingInterval`, and `wot:byProtocol`. Each interval value MUST be a non-negative
+number in milliseconds. `wot:byProtocol` is an object keyed by absolute IRIs identifying
 collection protocol bindings. Each override object MAY contain only the same two interval
 members, with the same units and constraints. The effective request for each interval is
 the first value present in this order:
@@ -523,7 +517,7 @@ binding is the one used to acquire the source property, not the binding of the p
 view. The host MAY revise requested intervals to match deployment or binding capabilities.
 A request does not guarantee support or a particular delivery rate. Neither the request nor
 the revised values are serialized into the resolved view by this mechanism; the processor
-MUST remove `wotproj:observe` from the plan root and consume it on selectors without changing
+MUST remove `wot:observe` from the plan root and consume it on selectors without changing
 the source definition.
 
 ## 6. Deterministic conflict resolution
@@ -617,7 +611,7 @@ carried member's model correspondence from its import provenance.
 
 Every imported affordance in the resolved view MUST retain provenance identifying its source
 document and original affordance definition pointer. The proposed member
-`wotproj:resolvedFrom` carries a URI reference to that original definition. A relative
+`wot:resolvedFrom` carries a URI reference to that original definition. A relative
 provenance reference MUST be resolved against the original source document URI before the
 definition is moved. Digest verification alone does not add a provenance link for an
 unused source.
@@ -630,7 +624,7 @@ receive synthetic provenance.
 The [composed-properties proposal](../wot-composed-properties/README.md#retained-input-pins)
 explores carrying verified contributing source pins as result links. Those links would
 record exact input bytes, not replace per-affordance provenance or the publication
-snapshot's bindings. They are not members of either experimental projection context.
+snapshot's bindings. They are not members of the experimental projection context.
 
 ### 7.3 URI references and forms
 
@@ -657,9 +651,9 @@ The deployment base is a resolution input associated with the exact source selec
 manifest occurrence, not an authored plan or source field. It MUST NOT change an absolute
 `href`, a projection-owned form, the source's identity or revision, or the original
 owner and origin used for any other reference, including `td:ref`, `tm:ref`, and
-`wotproj:resolvedFrom`.
+`wot:resolvedFrom`.
 When the processor uses a deployment-supplied base, it MUST record that base as provenance
-on the form (`wotproj:resolvedFormBase`). It MUST retain that provenance
+on the form (`wot:resolvedFormBase`). It MUST retain that provenance
 if the resulting absolute form is later carried into another view. It MUST NOT add this
 provenance when using the authored `base` or source document URI, or when no base is needed.
 The base and resulting `href` MUST NOT contain credentials, including URI user information.
@@ -694,7 +688,7 @@ the carried form keeps the same `op` and records the base it used:
 {
   "href": "https://gateway.example/devices/pump/properties/pressure",
   "op": "readproperty",
-  "wotproj:resolvedFormBase": "https://gateway.example/devices/pump/"
+  "wot:resolvedFormBase": "https://gateway.example/devices/pump/"
 }
 ```
 
@@ -748,7 +742,7 @@ instantiate nested plans, and represent caller-supplied completion data remains 
 
 ## 8. Routing and security
 
-`wotproj:routing` is declared per source and has the value `source` or `projection`. The
+`wot:routing` is declared per source and has the value `source` or `projection`. The
 default is `source`.
 
 Under `source` routing, an imported affordance uses the source's endpoint and effective
@@ -780,7 +774,7 @@ consistently. Identical repeated references reuse one definition; contradictory 
 MUST fail resolution.
 
 Each qualified source-owned security definition in the result MUST carry
-`wotproj:resolvedFrom` identifying the original document with the definition's
+`wot:resolvedFrom` identifying the original document with the definition's
 JSON Pointer as the URI fragment (RFC 6901). When copying a definition from a nested plan
 result, the processor MUST retain valid original provenance rather than replace it
 with the intermediate document or its qualified name. The processor MUST use the
@@ -802,17 +796,17 @@ document.
 Whether a template should also supply other form members remains open. The host still
 supplies those members and the effective security under Section 8.
 
-A projection-routed source entry MAY provide `wotproj:formTemplate`, an object whose only
+A projection-routed source entry MAY provide `wot:formTemplate`, an object whose only
 member is an `href` string containing an [RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)
 Level 1 URI template. For each retained whole-source or predicate selection from that
 entry, the projection host MUST expand the template with these string variables:
 
-| Variable     | Value                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------- |
-| `affordance` | The affordance's resolved name, including any bulk name prefix                                     |
-| `kind`       | `property`, `action`, or `event`                                                                   |
-| `source`     | The manifest entry's `wotproj:sourceName`                                                          |
-| `group`      | The selected organizing link's `wotproj:refName` (Section 3.1), if resolving as an organized group |
+| Variable     | Value                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `affordance` | The affordance's resolved name, including any bulk name prefix                                 |
+| `kind`       | `property`, `action`, or `event`                                                               |
+| `source`     | The manifest entry's `wot:sourceName`                                                          |
+| `group`      | The selected organizing link's `wot:refName` (Section 3.1), if resolving as an organized group |
 
 The template MUST NOT refer to an unknown variable. If expansion needs `group` and no
 group association is supplied, resolution MUST fail. Expansion MUST produce an absolute

@@ -94,9 +94,9 @@ do not supply source requirements. A source entry can also state how interaction
 are routed, pin the source bytes, select all affordances, apply a name prefix
 to bulk selections, or provide a bounded predicate.
 
-A [version 2 marker](./spec.md#12-experimental-vocabulary) selects `td:ref` for a TD source
-and `tm:ref` for a TM source, independently of the plan's result kind. The version 1 marker
-keeps its existing `tm:ref` selectors. Both revisions use the same source-manifest vocabulary.
+A projection plan selects with `td:ref` from a TD source and with `tm:ref` from a TM source,
+independently of the plan's result kind. Both source kinds use the same
+[experimental source-manifest vocabulary](./spec.md#12-experimental-vocabulary).
 The [TD Composition and Reuse proposal](../td-composition/README.md) defines ordinary
 `td:ref` alongside `td:extends` and `td:subthing`. Outside a marked plan, it does not select
 from a projection manifest. Cross-kind projection selection does not permit cross-kind
@@ -129,7 +129,7 @@ Permitted annotations can describe an imported affordance without redefining its
 The plan may contribute titles, descriptions, additional `@type` values, and context-bound
 vendor-defined annotations. If the plan's endpoint serves the interaction, the plan may
 also contribute forms and security. An annotation `@type` adds RDF class membership; it
-does not identify the view's purpose, which `wotproj:scenario` states. Under source routing, forms and
+does not identify the view's purpose, which `wot:scenario` states. Under source routing, forms and
 security remain source-owned and cannot be restated on a selection. A source form must not
 inherit the plan's credentials; each carried form retains its effective source security.
 

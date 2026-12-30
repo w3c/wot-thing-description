@@ -233,7 +233,7 @@ The target follows the existing `tm:ref` URI and JSON Pointer shape. For TD-to-T
 pointer identifies a definition in a target TD. The target definition and its required
 dependencies are resolved before the reference is replaced with a usable definition.
 
-In a marked version 2 projection plan, a direct `td:ref` into a source affordance map
+In a marked projection plan, a direct `td:ref` into a source affordance map
 instead selects a TD affordance from the plan's manifest. The
 [projection selection rules](../wot-projections/spec.md#5-selection) define when that
 interpretation applies. Such a selector does not perform ordinary TD-to-TD reuse and does
