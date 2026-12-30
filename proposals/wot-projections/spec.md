@@ -382,10 +382,15 @@ The processor MUST verify every declared `wot:sourceDigest`, even for sources th
 contribute to the resolved view. Verification precedes transforming a source or resolving
 it as a nested projection plan. Compute SHA-256 over the exact source bytes as retrieved and
 compare it to the declared value. The hexadecimal digest MUST be lowercase.
+A pin written `sha-256:` followed by 64 lowercase hexadecimal digits names the
+same SHA-256 digest as an xRegistry replay digest written `sha256:` followed by
+the same digits. A processor comparing the two compares the algorithm and digits,
+not the prefix spelling. The `wot:sourceDigest` syntax remains `sha-256:`.
 The processor MUST NOT canonicalize or otherwise transform the bytes before
-hashing. A mismatch MUST fail resolution and identify the source. If the source is provided
+hashing. A mismatch MUST fail resolution as `pin-mismatch` and identify the source. If the source is provided
 only as an already-parsed object and its original bytes are unavailable, the processor MUST
-report the pin as unverified and MUST NOT complete resolution. Checking an unused entry's
+report `pin-unverified` for that source and MUST NOT complete resolution.
+These outcome names describe failures; they do not define an error format. Checking an unused entry's
 digest does not add a provenance link. A nested plan's digest pins its unresolved bytes,
 not its resolved view or transitive sources.
 
@@ -686,6 +691,13 @@ Resolution MUST:
 Resolution is atomic. Failure at any step MUST produce an error and no partial resolved
 document. A source-routed executable TD affordance MUST have non-empty source forms, and a
 projection-routed affordance MUST receive actual host forms.
+
+Resolution MUST copy the plan's root `version` member, if present, unchanged to the
+resolved TD or TM. It MUST NOT derive the version from source revisions. The same
+plan can resolve to different content when a source changes, so the copied version
+does not identify the content of a resolved view. A publisher that publishes a
+resolved view as a revision MUST set its `version` under the version profile of
+the receiving sequence.
 
 ### 7.1 Dependencies and references
 

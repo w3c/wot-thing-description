@@ -25,7 +25,7 @@ Document revisioning remains independent of set publication. A changed document 
 - Preserve publication context during reads, refresh, promotion, rollback and offline replay without live fallback.
 - Keep publication protocols and registry storage outside WoT language requirements.
 - Define optional `tm:minVersion` on TM references and TD `rel:type` links, and `td:minVersion` on TD-to-TD composition references.
-- Preserve implicit and explicit SemVer type-link floors, applying them only to the SemVer-target subset of mixed-profile links.
+- Permit at most one TD type link in this proposal. Preserve implicit and explicit floors when its target uses SemVer.
 - Define incremental line selection and optional numeric floors without inventing core WoT term names.
 - Distinguish standalone live resolution, including sticky defaults, from snapshot consumption and raw exact replay.
 - Keep authored version requirements portable and exact resolution records under consumer control.
@@ -68,7 +68,7 @@ The channel selects the publication, and its bindings select exact dependency re
 
 `tm:minVersion` sets a minimum for the target TM's `version.model`. `td:minVersion` sets a minimum for the target TD's `version.instance` and limits it to the floor's major, including major zero. Even prereleases of the next major are excluded. Both values use SemVer 2.0.0 without build metadata. An unfloored TD reference has no major cap, but still uses its snapshot's exact binding. A referencing TD's versions do not determine the target TD version.
 
-For a TD with exactly one SemVer `type` target, the effective floor is the greater of the link's explicit floor and the TD's implicit `version.model`, or the only floor present. With several SemVer targets and `version.model`, each SemVer link requires an explicit floor; a missing one produces `ambiguous-floor`. Without `version.model`, those per-link floors are optional. Incremental type targets never inherit a model floor.
+For a TD with one SemVer `type` target, the effective floor is the greater of the link's explicit floor and the TD's implicit `version.model`, or the only floor present. An incremental type target never inherits a model floor. Under this proposal, [more than one type link](./spec.md#53-number-of-td-type-links) fails as `invalid-type-link` before floor processing; TD 1.1 recommends but does not require the limit.
 
 Snapshot acceptance checks prerelease eligibility: the effective floor must be a prerelease or the consumer must opt in to accept a prerelease target. In standalone live selection, a sticky default bypasses prerelease filtering but must satisfy the floor and TD cap; it does not override a snapshot's binding. Generated `0.0.0-N` bookkeeping identifiers are not incremental revisions and cannot be floors.
 
@@ -92,7 +92,7 @@ The [example guide](./examples/README.md) starts with publication, consumption, 
 - [TM submodel with a floor](./examples/tm-submodel.jsonld).
 - [TM definition reference with a floor](./examples/tm-ref.jsonld).
 - [TD with one implicit type floor](./examples/td-single-type.jsonld).
-- [TD with two explicit type floors](./examples/td-multiple-types.jsonld).
+- Negative examples: a TD with [two explicit type floors](./examples/td-multiple-types.jsonld) or [two type links without `version.model`](./examples/td-multiple-types-no-model-version.jsonld) fails as `invalid-type-link`.
 - [Deprecated major-version model with navigation links](./examples/tm-deprecated-v1.jsonld).
 - [TD composition floors and TD instance versions](./examples/td-extends.jsonld), [td-subthing.jsonld](./examples/td-subthing.jsonld), [td-ref.jsonld](./examples/td-ref.jsonld), [td-instance-v1.jsonld](./examples/td-instance-v1.jsonld), and [td-instance-v2.jsonld](./examples/td-instance-v2.jsonld).
 - [Incremental TD composition](./examples/td-incremental-extends.jsonld) and [incremental TM definition reference](./examples/tm-incremental-ref.jsonld), using the informative deployment mapping.

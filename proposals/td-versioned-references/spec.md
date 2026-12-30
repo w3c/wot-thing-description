@@ -228,17 +228,15 @@ A document-local reference uses the containing exact revision instead of selecti
 
 ### 5.2 Exactly one TD type link
 
-The resolver MUST establish the target profiles of the TD's type links before deriving their floors. A type link MUST target a TM; a non-TM target causes an error rather than an unconstrained model match. When exactly one link targets a SemVer TM, the effective floor is the greater of its explicit floor and the TD's `version.model` by SemVer precedence, or the only value present. `version.model` states the version needed by the TD, not an exact revision. Prerelease eligibility uses the effective floor.
+The resolver MUST establish the target profile of the TD's type link before deriving its floor. A type link MUST target a TM; a non-TM target causes an error rather than an unconstrained model match. When the link targets a SemVer TM, the effective floor is the greater of its explicit floor and the TD's `version.model` by SemVer precedence, or the only value present. `version.model` states the version needed by the TD, not an exact revision. Prerelease eligibility uses the effective floor.
 
-The resolver MUST validate any explicit floor under Section 3. When deriving an implicit floor, it MUST validate a present `version.model` against the same SemVer floor rules, without applying a stored revision identifier's length limit. A null value, a non-SemVer string, a version with build metadata, or a generated bookkeeping value fails as `invalid-version`. Only an absent `version.model` means no implicit floor. Apply these checks after the ambiguity check in Section 5.3 when it applies. Raw exact replay does not derive the implicit floor.
+The resolver MUST validate any explicit floor under Section 3. When deriving an implicit floor, it MUST validate a present `version.model` against the same SemVer floor rules, without applying a stored revision identifier's length limit. A null value, a non-SemVer string, a version with build metadata, or a generated bookkeeping value fails as `invalid-version`. Only an absent `version.model` means no implicit floor. Apply these checks after the link-count check in Section 5.3. Raw exact replay does not derive the implicit floor.
 
-### 5.3 Several TD type links
+### 5.3 Number of TD type links
 
-When several type links target SemVer TMs and the TD has a `version.model` member, each SemVer link MUST carry its own explicit floor. When deriving these requirements, the resolver MUST report a missing per-link floor as `ambiguous-floor` before validating the individual floor values, even when resolving a different, fully specified link. It MUST NOT fill in a missing per-link floor from `version.model`. If all required floors are present, validate their values and take the greater of each explicit floor and `version.model` as in Section 5.2.
+[TD 1.1 §5.3.4.1, Table 25](https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/#table-best-practice-relation-type-table) recommends a multiplicity of `0..1` for the `type` relation. The limit below is a requirement of this proposal, not a normative constraint of TD 1.1.
 
-A TD without `version.model` has no implicit floor. Each SemVer type link MUST use its own explicit floor if present, and otherwise has no floor. A missing floor in this case MUST NOT produce `ambiguous-floor`; TDs with several unversioned SemVer type links can be resolved without adding floors. Each link is resolved independently against its own target TM.
-
-These implicit-floor and ambiguity rules apply only to the SemVer-target subset. With one SemVer link and one incremental link, only the SemVer link receives the implicit model floor. Each incremental link independently requires its own line and OPTIONAL numeric floor under Section 5.5. An unknown target profile MUST fail rather than removing that link from consideration.
+Under this proposal, a TD has at most one link whose `rel` is `type`. A resolver validating or composing a TD with more than one such link MUST fail as `invalid-type-link` before deriving or validating any floor, even when every link carries an explicit floor. It MUST NOT resolve one of the links and ignore the others.
 
 If a TD has no `type` links, the resolver has no link to which it can attribute an implicit floor. This proposal does not infer a target from `version.model` alone or change ordinary TD validation for that case.
 
@@ -357,7 +355,7 @@ These cases assume SemVer unpinned resolution of one target identifier and no st
 | TD target: `1.2.0-rc.1`, `1.3.0-rc.1`, `2.0.0-rc.1` | `1.2.0-rc.1` | No                          | `1.3.0-rc.1`                                                            |
 | TD target: `0.5.0-rc.1`, `1.0.0-rc.1`               | `0.4.2`      | Yes                         | `0.5.0-rc.1`; the next major is excluded even for a floor of major zero |
 
-A TD with two SemVer type targets and `version.model` fails with `ambiguous-floor` if one link omits its explicit floor, even if the other supplies a malformed floor. With one SemVer target and one incremental target, the SemVer link can use `version.model` without an explicit floor, but the incremental link must have its own line. Without `version.model`, each SemVer link uses only its explicit floor, if present.
+A TD with two type links fails with `invalid-type-link` before any floor is derived or validated, even if both links supply valid floors. A single SemVer type link without `version.model` uses only its explicit floor, if present.
 
 For the pump type link in Section 5.4, the floor is `2.3.0`. If the authorized sequence for that TM identifier has `2.2.0`, `2.3.0` and `2.4.0`, live selection without a sticky default chooses `2.4.0`. Raw replay can retrieve a retained pin to `2.2.0` without applying the floor. A snapshot bound to `2.2.0` instead fails composition, while one bound to `2.3.0` can satisfy the link without looking up `2.4.0`. A breaking `3.0.0` TM uses a different identifier; it is not an alternate candidate.
 
