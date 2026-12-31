@@ -83,10 +83,10 @@ term has the same local name.
 The terms are `projection`, `scenario`, `projects`, `sourceName`, `routing`,
 `sourceDigest`, `namePrefix`, `selectAll`, `select`, `affordanceKind`,
 `resolvedFrom`, `organizes`, `refName`, `observe`, `byProtocol`, `applyRules`,
-`apply`, `templates`, `namespace`, `thingName` and `resolvedFormBase`, with the
-meanings defined below. The context represents
-`projects` as an ordered list and `scenario`, `resolvedFrom` and
-`resolvedFormBase` as IRI-valued members. It scopes the unprefixed interval
+`apply`, `templates`, `namespace`, `thingName`, `via`, `subject` and
+`resolvedFormBase`, with the meanings defined below. The context represents
+`projects` as an ordered list, `via` as an ordered list of IRIs, and `scenario`,
+`subject`, `resolvedFrom` and `resolvedFormBase` as IRI-valued members. It scopes the unprefixed interval
 members to `observe` and represents `byProtocol`, `apply` and `templates` as
 JSON values, preserving the map's protocol keys and the members of rules and
 named blocks.
@@ -123,6 +123,14 @@ plan rather than selected from a source.
 
 **Routing:** The choice of whether an imported affordance's forms address its source endpoint
 or the projection endpoint.
+
+**Component declaration:** A `tm:submodel` link object in a Thing Model revision.
+
+**Component occurrence:** A concrete child Thing that fulfills a component declaration for
+one parent Thing during instantiation.
+
+**Subject:** The Thing that an imported affordance describes in the resolved view. It can
+differ from the Thing that serves the view.
 
 ## 3. Projection envelope
 
@@ -246,7 +254,7 @@ the envelope and projection grammar. Local affordances MUST satisfy the ordinary
 requirements for the envelope kind. Imported selectors are validated as references and
 annotations and are completed during resolution. The processor removes the projection marker,
 the rule-processing declaration, source manifest, rules, named blocks, address template inputs,
-and unresolved selectors, retains the plan's identifier and scenario, and
+component paths, and unresolved selectors, retains the plan's identifier and scenario, and
 validates the resulting ordinary TD or TM before returning it.
 
 ### 3.1 Organizing plans
@@ -304,6 +312,11 @@ must be an ordinary TD and declare a `rel: "type"` link to the corresponding sou
 A type link, a compatible version floor, or a similar display name alone does not
 identify a corresponding TD revision.
 
+For a selection with `wot:via` (Section 5.7), the caller also supplies a SHA-256 byte
+digest for each component model revision after the manifest source and for each child TD
+reached through a parent TD's `item` links. This version defines no snapshot binding for
+these models and child TDs. Without a digest, instantiation fails.
+
 These are inputs to a separate operation (Section 7.5), not new plan members, implicit
 TM-to-TD conversion, or extensions to ordinary
 [TD composition](../td-composition/spec.md#11-scope).
@@ -314,16 +327,20 @@ The [experimental projection-plan schema](projection-plan.schema.json) checks th
 shape of one compact serialization. It uses the member names shown in Section 3,
 literal `Thing` or `tm:ThingModel`, and the compact marker `wot:projection`
 with the intended context bindings. It checks the envelope, source entries, compact
-references and predicates, and locally checkable rule, named-block and address input
+references and predicates, the placement and lexical form of `wot:via` and
+`wot:subject`, and locally checkable rule, named-block and address input
 shapes. It checks for an affordance entry or a bulk-selection rule, not whether that
-entry or rule contributes a usable affordance.
+entry or rule contributes a usable affordance. It does not check operation-dependent
+restrictions: it accepts `wot:via` and `wot:subject` placements in a TM-kind plan that
+ordinary TM resolution rejects as `instantiation-required` (Sections 5.7, 5.8 and 7).
 
 A document using equivalent JSON-LD aliases or absolute IRIs may not match this schema.
 A schema result does not establish whether another serialization is a valid plan, or
 whether the asserted context bindings have the expected meaning. Processors identify the
 marker and vocabulary terms by their expanded IRIs (Section 1.2). Processor checks
 include source identity and uniqueness, selector classification and target matching
-(including the verified source kind), template name lookup and validation of its use,
+(including the verified source kind), component declarations and occurrences, subject
+verification, template name lookup and validation of its use,
 organizer eligibility, equal-priority conflicts, version requirements, digest verification,
 cycles, context handling, and ordinary TD/TM validation of definitions and results.
 
@@ -344,8 +361,10 @@ A source `href` MUST NOT contain a fragment, and no two manifest entries may res
 same absolute URI. To identify the source of an explicit selector, a processor
 resolves the reference against the plan's effective base URI, separates its fragment, and
 matches the remaining absolute URI to exactly one resolved source `href`. The fragment is a
-URI-encoded RFC 6901 JSON Pointer. This matching rule makes the source manifest authoritative
-and prevents an undeclared document from being used as a projection source.
+URI-encoded RFC 6901 JSON Pointer. For a selector with `wot:via`, the processor applies this
+matching to the first component declaration instead of to the selector's reference
+(Section 5.7). This matching rule makes the source manifest authoritative and prevents an
+undeclared document from being used as a projection source.
 
 A source entry MAY also contain:
 
@@ -408,12 +427,17 @@ declared source is a TD and `tm:ref` when it is a TM.
 The verified media type and document kind of the declared source govern this check,
 including for a nested plan. The kind of the selecting plan is not a substitute.
 
-The selector MUST identify exactly one declared manifest source (Section 4). Its pointer
+Without `wot:via`, the selector MUST identify exactly one declared manifest source
+(Section 4). With `wot:via`, the first component declaration identifies the manifest
+source and the selector identifies an affordance in the model selected by the last
+declaration (Section 5.7). The selector's pointer
 MUST contain exactly two decoded tokens: the matching affordance map and a non-empty
 source member name. The selected affordance MUST exist. A kind mismatch, wrong category,
 undeclared source, missing member, or a second reference term on the same selector
 MUST fail resolution. The processor MUST NOT retry a failed selector as an ordinary
 reference. The plan member key names the output affordance and need not equal the source name.
+During instantiation, a selection with `wot:via` instead produces one affordance for each
+component occurrence, named under Section 7.5.
 
 A reference outside this selector domain retains its ordinary semantics where allowed.
 In particular, references within a schema or event definition are not selectors. A member without a projection
@@ -433,11 +457,14 @@ Alongside its selector reference, it MAY carry the following members:
 - `title` and `titles`;
 - `description` and `descriptions`;
 - additional `@type` values;
-- `forms` and `security` under the routing rules of Section 8; and
-- `wot:observe` on a property selector only (Section 5.5).
+- `forms` and `security` under the routing rules of Section 8;
+- `wot:observe` on a property selector only (Section 5.5);
+- `wot:via` on a `tm:ref` selector in a TM-kind plan (Section 5.7); and
+- `wot:subject` (Section 5.8).
 
 In a plan that declares rule processing, rules can supply the same annotations,
-except `forms` and `security`, to explicit, whole-source and predicate selections
+except `forms`, `security`, `wot:via` and `wot:subject`, to explicit, whole-source and
+predicate selections
 (Section 5.6). The explicit selection takes precedence for single-valued annotations;
 additional `@type` values are combined. The separate `form` effect supplies defaults
 under Sections 8 and 8.1, not a `forms` or `security` annotation.
@@ -463,8 +490,8 @@ affordance when the source's effective context does not bind that prefix. If the
 the same prefix to a different namespace, resolution MUST fail rather than change the meaning
 of either document.
 
-The selector's reference and `wot:observe` are consumed during resolution, not copied
-as affordance annotations. Any `tm:ref`, `td:ref`, or other defined reference already present
+The selector's reference, `wot:observe` and `wot:via` are consumed during processing, not
+copied as affordance annotations. `wot:subject` is handled under Section 5.8. Any `tm:ref`, `td:ref`, or other defined reference already present
 in the source affordance is not another selector. It is retained and relocated by source
 identity and original reference origin according to Section 7.
 
@@ -591,7 +618,7 @@ source affordance before any selector or rule annotation is added; for a nested 
 against the affordance in that plan's resolved view. It expands the classes in `match`
 in the plan's effective context and the source classes in the source's context. A rule
 matches when all its tests match. A rule without tests matches every retained import
-in its scope.
+in its scope. Rules and named blocks MUST NOT contain `wot:via` or `wot:subject`.
 
 For each single-valued annotation, the processor uses the first assignment in this
 order: the explicit selection, matching rules on the source entry, matching rules on
@@ -645,6 +672,129 @@ The request belongs to the property, not to the form. A second rule on the same 
 that requests 500 ms for `chamberTemp` conflicts with `fast`, and resolution fails in
 either rule order.
 
+### 5.7 Component occurrence paths
+
+`wot:via` lets an explicit selection in a TM-kind plan name an affordance that a parent
+Thing obtains through one or more components. It is permitted only on a `tm:ref`
+selector in a member of `properties`, `actions`, or `events`. It is not permitted on
+bulk selections, predicates, rules, named blocks, local definitions or a TD-kind plan.
+Its value is a non-empty JSON-LD `@list` of absolute IRI references. In compact form,
+the context lets authors write it as a JSON array; the order is significant.
+
+Each `wot:via` entry identifies one component declaration: a `tm:submodel` link object
+in an exact TM revision, using an RFC 6901 JSON Pointer such as
+`https://models.example/cell/1.0.0.tm.json#/links/0`. The first entry identifies a
+declaration in a TM declared in the source manifest; that TM is the revision resolved and
+verified for its manifest entry. Each following entry identifies a declaration in the model
+revision selected by the previous declaration under the versioned-reference rules. A model
+after the manifest source is exact only when a caller-supplied SHA-256 digest verifies the
+bytes used (Section 3.2). The selector's `tm:ref` identifies an affordance in the exact
+model revision selected by the last declaration.
+
+This is the only exception to the rule that a selector's reference identifies a manifest
+source (Section 5). The manifest still determines the root source and its requirements; the
+component declarations determine where the final model comes from. A processor MUST check
+that each authored entry is an absolute IRI before JSON-LD expansion, because expansion
+resolves a relative reference against the document base. A processor MUST
+verify every declaration and selected model revision. It MUST reject a reference that is
+not absolute, does not identify a `tm:submodel` link object, crosses to a model not selected
+by the previous declaration, repeats a model revision on the declaration path, or cannot
+be pinned.
+
+`wot:via` requires instantiation (Section 7.5). It describes concrete component
+occurrences, which an ordinary TM cannot represent as separate affordances. Ordinary TM
+resolution MUST reject a plan containing `wot:via` as `instantiation-required`. A processor
+that does not support component paths MUST fail, report `wot:via` as unsupported and return
+no result. It MUST NOT ignore the member or process the selection as if it were absent.
+
+**Informative example.** A cell model has a `tm:submodel` link at `/links/0` to a robot
+model. The robot model has a `tm:submodel` link at `/links/1` to an axis model, and the
+axis model has a `position` property. The following TM plan selection names that property
+for every axis of every robot in a cell. The model URIs are illustrative exact revisions:
+
+```json
+{
+  "properties": {
+    "axisPosition": {
+      "tm:ref": "https://models.example/axis/1.0.0.tm.json#/properties/position",
+      "wot:via": [
+        "https://models.example/cell/1.0.0.tm.json#/links/0",
+        "https://models.example/robot/1.0.0.tm.json#/links/1"
+      ],
+      "wot:subject": "urn:example:cell:1"
+    }
+  }
+}
+```
+
+Instantiation follows `item` links from the cell TD to robot TDs, then from each robot TD
+to axis TDs. With two robots and three axes on each, it emits six affordances. Each has its
+own `wot:resolvedFrom`; `wot:subject` states that each describes the cell.
+
+### 5.8 Subjects
+
+`wot:subject` states the Thing that an imported affordance describes in a TD result. In the
+plan grammar defined by this proposal, it is permitted only on an explicit imported selection
+of any affordance kind. An extension can also permit it on outputs that the extension defines,
+as described at the end of this section. Its value MUST be an absolute IRI. A processor MUST
+check that the authored value is absolute before JSON-LD expansion, because expansion resolves
+a relative reference against the document base. A subject does not change the Thing that
+serves the interaction, the source provenance or the routing of the selected affordance.
+
+A processor MUST verify an explicit subject before using it. It is valid only when it equals:
+
+- the absolute `id` of the exact, pinned original source TD that supplied the selected
+  affordance, through any nested plans; or
+- during instantiation with `wot:via`, the absolute `id` of the root TD or a child TD in the
+  verified occurrence path for that affordance.
+
+An unpinned source TD cannot verify a subject. Whether a selection can carry a subject
+depends on the result kind and the operation, not only on the selector:
+
+- In ordinary resolution of a TD-kind plan, the processor verifies the subject against the
+  source TD. A `tm:ref` selector in a TD-kind plan is permitted (Section 5), but its TM
+  source does not identify a concrete Thing, so an explicit subject on that selection fails
+  verification.
+- Ordinary resolution of a TM-kind plan produces a TM. It MUST reject `wot:subject` as
+  `instantiation-required` (Section 7, step 1). This does not change which sources a
+  TM-kind plan may otherwise select.
+- Instantiation (Section 7.5) verifies an explicit subject on a TM-kind plan against the
+  corresponding TD revision or the verified occurrence path. A plan that instantiation
+  cannot process, such as one whose manifest contains a TD (Section 3.2), fails
+  instantiation.
+
+An invalid or unverifiable explicit subject MUST fail processing. A selection that cannot be
+verified never gains a subject by falling back to a default or to another source. The
+processor MUST retain a verified explicit subject on the resolved affordance as `wot:subject`.
+
+A selected source affordance can already carry `wot:subject`, for example when it comes from
+a resolved nested plan. That member is part of the copied definition and is retained. An
+explicit subject on the selection MUST then equal it; otherwise, processing MUST fail.
+
+When neither the selection nor the source affordance supplies a subject, the resolved
+affordance has no subject member. That is valid unless an extension or operation needs a
+subject. A subject is needed only when the specification of that extension or operation
+requires one for the affordance. No operation in this proposal requires one. When a subject
+is needed, the processor supplies a default to that extension or operation; it does not add
+the default to the affordance. The default is the absolute `id` of the exact, pinned original
+TD that supplied the affordance. If that TD is unpinned, has no absolute `id`, or is
+ambiguous, the processor MUST fail rather than infer a subject. A processor MUST NOT use a TM
+source, a projection plan, a resolved view, a title or a link target that is not part of the
+verified path as a default.
+
+An extension that defines its own outputs MAY allow `wot:subject` on those outputs. This
+proposal defines no output vocabulary. The rules in this paragraph apply only to outputs
+defined by such an extension. The extension defines where an output subject appears and to
+which output each assignment applies. A per-output subject MUST satisfy the same validity
+rules. This proposal fixes three priorities. For an output, the subject is taken from the
+first of: the output's subject, the affordance's subject, then the default. Different valid
+values at different priorities are overrides, not conflicts. Two unequal output subjects for
+the same output MUST fail.
+An output subject does not change the subject retained on the affordance.
+
+A processor that does not support subjects MUST fail, report `wot:subject` as unsupported
+and return no result. It MUST NOT discard the member.
+
 ## 6. Deterministic conflict resolution
 
 The source manifest order is the first selection-order key. Within a source, explicit
@@ -672,14 +822,16 @@ resolution fails during final validation.
 
 Resolution MUST:
 
-1. Validate the marked envelope and projection grammar.
+1. Validate the marked envelope and projection grammar. For a TM result, reject
+   `wot:via` and `wot:subject` as `instantiation-required` (Sections 5.7 and 5.8).
 2. Resolve and validate every source, apply its profile-specific requirement, and verify
    any declared source digest.
 3. Recursively resolve source projection plans depth-first while detecting cycles.
 4. Identify explicit, bulk, and predicate selections.
 5. Apply deterministic imported-selection precedence and local-definition precedence.
 6. Copy each selected definition with permitted annotations, apply any declared rules
-   (Section 5.6), derive any observation requests for retained properties, and obtain any
+   (Section 5.6), verify any subject (Section 5.8), derive any observation requests for
+   retained properties, and obtain any
    host-supplied forms and security, including forms generated using address templates
    (Section 8.1).
 7. Close known local dependencies of selected definitions.
@@ -855,12 +1007,46 @@ revision under the [versioned-reference rules][Versioned-reference resolution].
 If either revision or the correspondence cannot be verified, reject instantiation.
 
 Apply the plan's explicit, whole-source, and predicate selections to the original TM
-revisions. For each selected affordance, require a counterpart at the same JSON Pointer
-in the corresponding TD revision. Reject missing counterparts, including renamed or
+revisions. For each selected affordance without `wot:via`, require a counterpart at the
+same JSON Pointer in the corresponding TD revision. Reject missing counterparts, including renamed or
 moved affordances. Do not select additional TD affordances or infer matches from titles
 or types. Use the TD definitions with the original output names and Section 6
 precedence. Retain the plan's annotations and local definitions where valid for a TD.
+Verify each explicit subject against the corresponding TD revision (Section 5.8).
 Preserve source ownership and apply Section 8 to routing and security.
+
+For each selection with `wot:via`, start with the corresponding TD revision of its manifest
+source as the only parent. For each declaration in order, examine each current parent's
+`item` links. TD 1.1's default recommendation for TMs with components is to generate one TD
+for each composed model and link it from the parent TD; other strategies are permitted. This
+proposal relies on that strategy and finds occurrences only through `item` links. An `item` link
+matches the declaration only when its target is a caller-pinned TD whose applicable type
+link accepts the exact model revision selected by that declaration, and that model revision
+is selected by no other declaration of the parent model. A matching TD becomes a parent for
+the next declaration. The processor MUST NOT infer a match from an `instanceName`, title,
+type annotation or similar name, or from a separate TD-composition relation.
+
+For each parent, the processor MUST order matching child TDs by their absolute `id` in Unicode
+code-point order. The resulting path order is deterministic. At the end of the path, apply
+the ordinary counterpart rule above to the final child TD. The selected occurrence emits one
+imported affordance. Its name is `q:o:<B64u(selectorName)>:<B64u(id1)>.<B64u(id2)>...`,
+where `selectorName` is the plan member key and the IDs are the child TD IDs on the path.
+B64u is unpadded base64url of the exact UTF-8 bytes; the period cannot occur within a
+segment. If that name collides with any other affordance name, instantiation MUST fail.
+The processor does not add a numeric suffix. The affordance carries `wot:resolvedFrom` for
+the final TD affordance. The processor consumes `tm:ref` and `wot:via`. It verifies an
+explicit selection subject separately for each occurrence against that occurrence's path
+(Section 5.8). The subject must be valid for every occurrence; otherwise, instantiation fails.
+
+The processor MUST fail instantiation atomically when any declaration has no match, the
+verified bindings are incomplete or conflicting, a child is reached twice in one path or
+through two different paths for one selection, a TD has no absolute `id`, a link or model
+is not pinned, a type link is ambiguous, or a configured limit is exceeded. This proposal
+does not define a way to declare that a component may be absent, so a missing occurrence is
+never treated as permitted. The host MUST configure finite limits for path length and the number of
+occurrence expansions; this proposal does not define minimum values. Outside the TD, the
+host records the digests of the links' target TDs and models used for each occurrence so that the
+same result can be reproduced.
 
 The caller or host supplies any TD completion data not already provided by those
 definitions and routing rules, including any required forms and security for local
@@ -1059,6 +1245,10 @@ unchanged.
 6. Determine what implementation and interoperability evidence is needed before adoption.
 7. Decide how instantiation handles renamed affordances, nested plans, snapshot
    bindings and incompatible pins, and how the caller supplies TD completion data.
+8. Decide whether to define stable component-declaration identities and a way to state
+   component cardinality or optionality for component paths. Until then, a `wot:via` path
+   cannot omit a missing component and cannot distinguish two declarations that select the
+   same model revision. Snapshot bindings for component models and child TDs also remain open.
 
 [Versioned-reference proposal]: ../td-versioned-references/spec.md#3-vocabulary-and-json-ld-context
 [Versioned-reference resolution]: ../td-versioned-references/spec.md#6-resolution-semantics

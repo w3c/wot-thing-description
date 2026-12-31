@@ -284,6 +284,99 @@ test("organizing links and form-base provenance expand with the TD context", asy
   assert.deepEqual(expanded[td + "hasForm"], [{ [namespace + "resolvedFormBase"]: [{ "@id": base }] }]);
 });
 
+test("rule constraints also apply when the plan has explicit affordances", () => {
+  const validate = compilePlan();
+  const properties = { speed: { "td:ref": "./pump.td.json#/properties/speed" } };
+  const plan = { ...rulePlan, "wot:projects": [{ ...ruleSource, "wot:selectAll": false }], properties };
+  assert.equal(validate(plan), true);
+  assert.equal(validate({ ...plan, "@type": ["Thing", "wot:projection"], "wot:apply": [{ title: "Pump" }] }), false);
+  assert.equal(
+    validate({ ...plan, "@type": ["tm:ThingModel", "wot:projection", "wot:applyRules"], "wot:thingName": "pump1" }),
+    false
+  );
+});
+
+test("component paths keep IRI order and subjects expand as IRIs", async () => {
+  const via = [
+    "https://models.example/cell/1.0.0.tm.json#/links/0",
+    "https://models.example/robot/1.0.0.tm.json#/links/1"
+  ];
+  const subject = "urn:example:cell:1";
+  const [expanded] = await jsonld.expand({ ...context, "wot:via": via, "wot:subject": subject }, options);
+  assert.deepEqual(expanded[namespace + "via"], [{ "@list": via.map((id) => ({ "@id": id })) }]);
+  assert.deepEqual(expanded[namespace + "subject"], [{ "@id": subject }]);
+});
+
+test("JSON-LD expansion makes relative subjects absolute, so the authored value is checked first", async () => {
+  const base = "https://plans.example/views/";
+  const [expanded] = await jsonld.expand(
+    { ...context, "wot:subject": "./cell", "wot:via": ["./cell.tm.json#/links/0"] },
+    { ...options, base }
+  );
+  assert.deepEqual(expanded[namespace + "subject"], [{ "@id": base + "cell" }]);
+  assert.deepEqual(expanded[namespace + "via"], [{ "@list": [{ "@id": base + "cell.tm.json#/links/0" }] }]);
+});
+
+test("the compact schema places component paths and subjects only on supported selections", () => {
+  const validate = compilePlan();
+  const via = ["https://models.example/cell/1.0.0.tm.json#/links/0"];
+  const tmSelector = (map) => ({ "tm:ref": `https://models.example/robot/1.0.0.tm.json#/${map}/position` });
+  const tmPlan = {
+    "@type": ["tm:ThingModel", "wot:projection"],
+    id: "urn:example:model-view",
+    "wot:scenario": "urn:example:diagnostics",
+    "wot:projects": [{ "wot:sourceName": "cell", href: "./cell.tm.json", type: "application/tm+json" }]
+  };
+  for (const map of ["properties", "actions", "events"]) {
+    const selector = { ...tmSelector(map), "wot:via": via, "wot:subject": "urn:example:cell:1" };
+    assert.equal(validate({ ...tmPlan, [map]: { selected: selector } }), true, map);
+  }
+  for (const selector of [
+    { ...tmSelector("properties"), "wot:via": [] },
+    { ...tmSelector("properties"), "wot:via": ["./cell.tm.json#/links/0"] },
+    { ...tmSelector("properties"), "wot:via": ["x:"] },
+    { ...tmSelector("properties"), "wot:via": via[0] },
+    { "td:ref": "./pump.td.json#/properties/speed", "wot:via": via },
+    { type: "number", "wot:via": via }
+  ]) {
+    assert.equal(validate({ ...tmPlan, properties: { selected: selector } }), false, JSON.stringify(selector));
+  }
+  const tdPlan = {
+    "@type": ["Thing", "wot:projection"],
+    id: "urn:example:view",
+    "wot:scenario": "urn:example:diagnostics",
+    "wot:projects": [{ "wot:sourceName": "pump", href: "./pump.td.json", type: "application/td+json" }]
+  };
+  const tdSelector = { "td:ref": "./pump.td.json#/actions/reset" };
+  assert.equal(
+    validate({ ...tdPlan, actions: { reset: { ...tdSelector, "wot:subject": "urn:example:pump:1" } } }),
+    true
+  );
+  assert.equal(validate({ ...tdPlan, actions: { reset: { ...tdSelector, "wot:via": via } } }), false);
+  for (const subject of ["./pump", "x:", ["urn:example:pump:1"]]) {
+    assert.equal(validate({ ...tdPlan, actions: { reset: { ...tdSelector, "wot:subject": subject } } }), false);
+  }
+  assert.equal(
+    validate({ ...tdPlan, properties: { local: { type: "number", "wot:subject": "urn:example:pump:1" } } }),
+    false
+  );
+  const tdActions = { actions: { reset: tdSelector } };
+  assert.equal(validate({ ...tdPlan, ...tdActions }), true);
+  assert.equal(validate({ ...rulePlan, "wot:apply": [{ title: "Pump" }] }), true);
+  for (const member of [{ "wot:via": via }, { "wot:subject": "urn:example:pump:1" }]) {
+    const label = JSON.stringify(member);
+    assert.equal(validate({ ...tdPlan, ...tdActions, ...member }), false, "root " + label);
+    const source = { ...tdPlan["wot:projects"][0], ...member };
+    assert.equal(validate({ ...tdPlan, ...tdActions, "wot:projects": [source] }), false, "source " + label);
+    assert.equal(validate({ ...rulePlan, "wot:apply": [{ title: "Pump", ...member }] }), false, "rule " + label);
+    assert.equal(
+      validate({ ...rulePlan, "wot:templates": { bad: { title: "Pump", ...member } } }),
+      false,
+      "block " + label
+    );
+  }
+});
+
 test("placeholder and rebound prefix terms remain distinct from the experiment", async () => {
   const placeholder = "https://example.org/wot/projection#";
   const [expanded] = await jsonld.expand(
