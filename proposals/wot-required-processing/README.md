@@ -27,8 +27,8 @@ Processors implementing the declaration mechanism:
 This rule cannot make a legacy processor detect a declaration it does not know.
 A deployment that accepts unresolved inputs needs an admission mechanism that
 recognizes the required-processing signal before exposing an ordinary TD. The
-[versioned projection markers](../wot-projections/spec.md#12-experimental-vocabulary)
-are a concrete example; this proposal neither replaces those markers nor assumes
+[projection marker `wot:projection`](../wot-projections/spec.md#12-experimental-vocabulary)
+is a concrete example; this proposal neither replaces that marker nor assumes
 that a generic `requires` member has already been standardized.
 
 ## Adoption questions

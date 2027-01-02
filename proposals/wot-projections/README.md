@@ -103,8 +103,12 @@ from a projection manifest. Cross-kind projection selection does not permit cros
 ordinary composition or waive TD Forms requirements.
 
 An affordance-map member is an imported selection only when its reference identifies a
-manifest source and points to an affordance in the corresponding map in that source. Such a
-selector's map key is the name of the affordance in the view. An affordance-map member that
+manifest source and points to an affordance in the corresponding map in that source. With
+`wot:via`, the first component declaration identifies the manifest source and the reference
+points to an affordance in the model selected by the last declaration. Such a selector's map
+key names the affordance in the view and need not equal the source name; during
+instantiation, a selection with `wot:via` instead produces one affordance for each component
+occurrence, named as Section 7.5 describes. An affordance-map member that
 uses another valid form of reference retains the semantics of its own vocabulary. A member
 without a projection-selection reference is a local definition, validated according to the
 normal rules for the envelope.

@@ -82,7 +82,7 @@ An ordinary consumer can use an already resolved TD without fetching those input
 ## Adoption questions
 
 - Decide which syntax needs a new vocabulary revision. These terms do not add
-  processing to either existing experimental projection context.
+  processing to the experimental projection context.
 - Specify what a host claims about freshness and how it reports unavailable runtime
   fields. Define stronger time alignment separately if an application needs it.
 - Test an omitted optional field, a failed source instead of an absent field, a
