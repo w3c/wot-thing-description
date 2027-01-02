@@ -377,6 +377,59 @@ test("the compact schema places component paths and subjects only on supported s
   }
 });
 
+test("item links name component declarations as a set of IRIs", async () => {
+  const tdContext = JSON.parse(readFileSync(join(__dirname, "../../../context/td-context-1.1.jsonld"), "utf8"));
+  const contexts = [tdContext["@context"], context["@context"]];
+  const declarations = [
+    "https://models.example/cell/1.0.0.tm.json#/links/0",
+    "https://models.example/cell/1.0.0.tm.json#/links/1"
+  ];
+  const [expanded] = await jsonld.expand(
+    { "@context": contexts, links: [{ rel: "item", "wot:instanceOfDeclaration": declarations }] },
+    options
+  );
+  const [link] = expanded["https://www.w3.org/2019/wot/td#hasLink"];
+  assert.deepEqual(
+    new Set(link[namespace + "instanceOfDeclaration"]),
+    new Set(declarations.map((id) => ({ "@id": id })))
+  );
+
+  const compact = await jsonld.compact(
+    { [namespace + "instanceOfDeclaration"]: [{ "@id": declarations[0] }] },
+    contexts,
+    options
+  );
+  assert.deepEqual(compact["wot:instanceOfDeclaration"], [declarations[0]]);
+});
+
+test("the compact link shape checks the item relation and declaration array only when present", () => {
+  const ajv = new Ajv({ strict: false, validateFormats: false }).addSchema(planSchema, "plan");
+  const validate = ajv.getSchema("plan#/definitions/instanceOfDeclarationLink");
+  const declaration = "https://models.example/cell/1.0.0.tm.json#/links/0";
+  const link = {
+    rel: "item",
+    href: "https://things.example/robot-1.td.json",
+    "wot:instanceOfDeclaration": [declaration]
+  };
+  assert.equal(validate({ rel: "type", href: "https://models.example/cell/1.0.0.tm.json" }), true);
+  assert.equal(validate(link), true);
+  assert.equal(validate({ ...link, rel: "type" }), false);
+  assert.equal(validate({ "wot:instanceOfDeclaration": [declaration] }), false);
+  for (const value of [[], ["./cell.tm.json#/links/0"], ["x:"], [declaration, declaration], declaration]) {
+    assert.equal(validate({ ...link, "wot:instanceOfDeclaration": value }), false, JSON.stringify(value));
+  }
+});
+
+test("optional component pointers identify one link by its array index", () => {
+  const ajv = new Ajv({ strict: false, validateFormats: false }).addSchema(planSchema, "plan");
+  const validate = ajv.getSchema("plan#/definitions/optionalComponentPointer");
+  assert.equal(validate("/links/0"), true);
+  assert.equal(validate("/links/12"), true);
+  for (const pointer of ["/links/01", "/properties/x", "/links/0/href"]) {
+    assert.equal(validate(pointer), false, pointer);
+  }
+});
+
 test("placeholder and rebound prefix terms remain distinct from the experiment", async () => {
   const placeholder = "https://example.org/wot/projection#";
   const [expanded] = await jsonld.expand(

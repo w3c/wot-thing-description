@@ -83,9 +83,10 @@ term has the same local name.
 The terms are `projection`, `scenario`, `projects`, `sourceName`, `routing`,
 `sourceDigest`, `namePrefix`, `selectAll`, `select`, `affordanceKind`,
 `resolvedFrom`, `organizes`, `refName`, `observe`, `byProtocol`, `applyRules`,
-`apply`, `templates`, `namespace`, `thingName`, `via`, `subject` and
-`resolvedFormBase`, with the meanings defined below. The context represents
-`projects` as an ordered list, `via` as an ordered list of IRIs, and `scenario`,
+`apply`, `templates`, `namespace`, `thingName`, `via`, `subject`,
+`instanceOfDeclaration` and `resolvedFormBase`, with the meanings defined below.
+The context represents `projects` as an ordered list, `via` as an ordered list of
+IRIs, `instanceOfDeclaration` as an unordered set of IRIs, and `scenario`,
 `subject`, `resolvedFrom` and `resolvedFormBase` as IRI-valued members. It scopes the unprefixed interval
 members to `observe` and represents `byProtocol`, `apply` and `templates` as
 JSON values, preserving the map's protocol keys and the members of rules and
@@ -333,14 +334,20 @@ shapes. It checks for an affordance entry or a bulk-selection rule, not whether 
 entry or rule contributes a usable affordance. It does not check operation-dependent
 restrictions: it accepts `wot:via` and `wot:subject` placements in a TM-kind plan that
 ordinary TM resolution rejects as `instantiation-required` (Sections 5.7, 5.8 and 7).
+Two separate definitions apply to inputs, not to the plan itself (Section 5.7).
+For a parent TD link carrying `wot:instanceOfDeclaration`, the schema checks the
+`item` relation and a non-empty array of distinct strings with an IRI scheme.
+For a parent TM, it checks the form of a `tm:optional` pointer to a component
+declaration. Neither check verifies the referenced declaration.
 
 A document using equivalent JSON-LD aliases or absolute IRIs may not match this schema.
 A schema result does not establish whether another serialization is a valid plan, or
 whether the asserted context bindings have the expected meaning. Processors identify the
 marker and vocabulary terms by their expanded IRIs (Section 1.2). Processor checks
 include source identity and uniqueness, selector classification and target matching
-(including the verified source kind), component declarations and occurrences, subject
-verification, template name lookup and validation of its use,
+(including the verified source kind), component declarations, declaration correspondence,
+optional declarations and occurrences, subject verification, template name lookup
+and validation of its use,
 organizer eligibility, equal-priority conflicts, version requirements, digest verification,
 cycles, context handling, and ordinary TD/TM validation of definitions and results.
 
@@ -707,6 +714,33 @@ resolution MUST reject a plan containing `wot:via` as `instantiation-required`. 
 that does not support component paths MUST fail, report `wot:via` as unsupported and return
 no result. It MUST NOT ignore the member or process the selection as if it were absent.
 
+**Declaration correspondence.** A parent TD can state which component declarations
+the target of an `item` link fulfils. Such a link MAY carry `wot:instanceOfDeclaration`.
+Its value is a non-empty set of absolute IRI references. In compact form, the context
+lets authors write it as a JSON array; the order is not significant. Each entry
+identifies one component declaration in the same form as a `wot:via` entry: a
+`tm:submodel` link object in an exact TM revision, using an RFC 6901 JSON Pointer.
+
+The entries identify declarations in the parent model. For the first declaration of a
+path, the parent model is the TM resolved and verified for the manifest entry. For each
+following declaration, it is the model revision selected by the previous declaration.
+A processor MUST check that each authored entry is an absolute IRI before JSON-LD
+expansion. During instantiation, it MUST verify every entry of each `item` link it
+examines against the pinned parent model. It MUST fail instantiation if an entry is not
+absolute, does not identify a `tm:submodel` link object in that model revision, or
+cannot be pinned. Section 7.5 defines how the correspondence affects matching. The
+member describes the parent TD; it is not a plan member and does not change ordinary
+TD processing.
+
+**Optional declarations.** TD 1.1 defines `tm:optional` for interaction affordances.
+For instantiation with `wot:via` only, this proposal allows the input TMs of
+Section 3.2 to list component declarations in `tm:optional` in addition to
+interaction affordances. A Thing Model that uses such an entry does not validate
+against the TD 1.1 Thing Model schema. A component declaration is optional only
+when the parent TM lists the JSON Pointer of its `tm:submodel` link object, such as
+`/links/0`, in `tm:optional`. Every other declaration is required. Section 7.5
+defines the effect of a missing occurrence.
+
 **Informative example.** A cell model has a `tm:submodel` link at `/links/0` to a robot
 model. The robot model has a `tm:submodel` link at `/links/1` to an axis model, and the
 axis model has a `position` property. The following TM plan selection names that property
@@ -730,6 +764,23 @@ for every axis of every robot in a cell. The model URIs are illustrative exact r
 Instantiation follows `item` links from the cell TD to robot TDs, then from each robot TD
 to axis TDs. With two robots and three axes on each, it emits six affordances. Each has its
 own `wot:resolvedFrom`; `wot:subject` states that each describes the cell.
+
+The cell TD can state that a robot TD fulfils the declaration at `/links/0` of the cell
+model. This correspondence is required to match the robot TD when two declarations of
+the cell model select the same robot model revision:
+
+```json
+{
+  "links": [
+    {
+      "rel": "item",
+      "href": "https://things.example/robot-1.td.json",
+      "type": "application/td+json",
+      "wot:instanceOfDeclaration": ["https://models.example/cell/1.0.0.tm.json#/links/0"]
+    }
+  ]
+}
+```
 
 ### 5.8 Subjects
 
@@ -1019,10 +1070,27 @@ For each selection with `wot:via`, start with the corresponding TD revision of i
 source as the only parent. For each declaration in order, examine each current parent's
 `item` links. TD 1.1's default recommendation for TMs with components is to generate one TD
 for each composed model and link it from the parent TD; other strategies are permitted. This
-proposal relies on that strategy and finds occurrences only through `item` links. An `item` link
-matches the declaration only when its target is a caller-pinned TD whose applicable type
-link accepts the exact model revision selected by that declaration, and that model revision
-is selected by no other declaration of the parent model. A matching TD becomes a parent for
+proposal relies on that strategy and finds occurrences only through `item` links.
+
+Before matching an `item` link that carries `wot:instanceOfDeclaration`, the processor
+MUST verify every entry as specified in Section 5.7. For each declaration named by the
+link, the processor MUST verify the selected model revision against the caller-supplied
+digest (Section 3.2) and check that the target TD's applicable type link accepts that
+exact revision. If any check fails, the processor MUST fail instantiation atomically.
+This applies even if the declaration is optional or outside the selected path, or if
+another entry on the same link passes verification.
+
+An `item` link matches the current declaration only when its target is a caller-pinned
+TD whose applicable type link accepts the exact model revision selected by that
+declaration, and one of the following applies:
+
+- The link carries `wot:instanceOfDeclaration`, and one of its verified entries has the
+  same absolute IRI string as the `wot:via` entry for that declaration (Section 5.7).
+- The link carries no `wot:instanceOfDeclaration`, and that model revision is selected by
+  no other declaration of the parent model.
+
+A verified link that names only other declarations does not match the current declaration,
+even when its target accepts the selected model revision. A matching TD becomes a parent for
 the next declaration. The processor MUST NOT infer a match from an `instanceName`, title,
 type annotation or similar name, or from a separate TD-composition relation.
 
@@ -1038,12 +1106,16 @@ the final TD affordance. The processor consumes `tm:ref` and `wot:via`. It verif
 explicit selection subject separately for each occurrence against that occurrence's path
 (Section 5.8). The subject must be valid for every occurrence; otherwise, instantiation fails.
 
-The processor MUST fail instantiation atomically when any declaration has no match, the
-verified bindings are incomplete or conflicting, a child is reached twice in one path or
-through two different paths for one selection, a TD has no absolute `id`, a link or model
-is not pinned, a type link is ambiguous, or a configured limit is exceeded. This proposal
-does not define a way to declare that a component may be absent, so a missing occurrence is
-never treated as permitted. The host MUST configure finite limits for path length and the number of
+The processor MUST fail instantiation atomically when a required declaration has no match
+for a parent, the verified bindings are incomplete or conflicting, a child is reached twice
+in one path or through two different paths for one selection, a TD has no absolute `id`, a
+link or model is not pinned, a type link is ambiguous, or a configured limit is exceeded.
+When an optional declaration (Section 5.7) has no match for a parent, that parent has no
+occurrence of the declaration. Selections through that declaration produce no affordance
+for that parent. An `item` link whose target cannot be retrieved, pinned or verified is a
+failure, not a missing occurrence.
+
+The host MUST configure finite limits for path length and the number of
 occurrence expansions; this proposal does not define minimum values. Outside the TD, the
 host records the digests of the links' target TDs and models used for each occurrence so that the
 same result can be reproduced.
@@ -1245,10 +1317,9 @@ unchanged.
 6. Determine what implementation and interoperability evidence is needed before adoption.
 7. Decide how instantiation handles renamed affordances, nested plans, snapshot
    bindings and incompatible pins, and how the caller supplies TD completion data.
-8. Decide whether to define stable component-declaration identities and a way to state
-   component cardinality or optionality for component paths. Until then, a `wot:via` path
-   cannot omit a missing component and cannot distinguish two declarations that select the
-   same model revision. Snapshot bindings for component models and child TDs also remain open.
+8. Define snapshot bindings for component models and child TDs reached through component
+   paths. Until then, instantiation with `wot:via` requires a caller-supplied digest for
+   each of them (Section 3.2).
 
 [Versioned-reference proposal]: ../td-versioned-references/spec.md#3-vocabulary-and-json-ld-context
 [Versioned-reference resolution]: ../td-versioned-references/spec.md#6-resolution-semantics
